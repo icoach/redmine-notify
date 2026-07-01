@@ -1,0 +1,146 @@
+import { activityKey } from '@/src/lib/utils';
+import type { ActivityEntry, IssueRole, JournalEntry, NormalizedIssue } from './types';
+
+const MAX_ACTIVITY_PER_INSTANCE = 300;
+const COMMENT_PREVIEW_LENGTH = 140;
+
+export function truncateText(text: string, maxLength = COMMENT_PREVIEW_LENGTH): string {
+  const trimmed = text.trim();
+  if (trimmed.length <= maxLength) return trimmed;
+  return `${trimmed.slice(0, maxLength - 1)}…`;
+}
+
+export function mergeActivityEntries(existing: ActivityEntry[], incoming: ActivityEntry[]): ActivityEntry[] {
+  const map = new Map(existing.map((entry) => [entry.key, entry]));
+  for (const entry of incoming) {
+    map.set(entry.key, entry);
+  }
+  return Array.from(map.values()).sort(
+    (a, b) => new Date(b.createdOn).getTime() - new Date(a.createdOn).getTime(),
+  );
+}
+
+export function trimActivityForInstance(activity: ActivityEntry[], instanceId: string): ActivityEntry[] {
+  const forInstance = activity.filter((entry) => entry.instanceId === instanceId);
+  const rest = activity.filter((entry) => entry.instanceId !== instanceId);
+  return [...rest, ...forInstance.slice(0, MAX_ACTIVITY_PER_INSTANCE)];
+}
+
+export function countUnreadActivities(
+  activity: ActivityEntry[],
+  readKeys: Set<string> | string[],
+  instanceId?: string,
+): number {
+  const readSet = readKeys instanceof Set ? readKeys : new Set(readKeys);
+  return activity.filter(
+    (entry) => !readSet.has(entry.key) && (!instanceId || entry.instanceId === instanceId),
+  ).length;
+}
+
+export function countTotalBadgeUnread(
+  activity: ActivityEntry[],
+  readKeys: string[],
+  instances: Array<{ id: string; enabled: boolean }>,
+): number {
+  const enabledIds = new Set(instances.filter((i) => i.enabled).map((i) => i.id));
+  return countUnreadActivities(
+    activity.filter((entry) => enabledIds.has(entry.instanceId)),
+    readKeys,
+  );
+}
+
+function buildCommentActivity(
+  instanceId: string,
+  role: IssueRole,
+  issue: NormalizedIssue,
+  journal: JournalEntry,
+): ActivityEntry {
+  return {
+    key: activityKey(instanceId, 'comment', issue.id, journal.id),
+    instanceId,
+    issueId: issue.id,
+    role,
+    kind: 'comment',
+    journalId: journal.id,
+    userName: journal.user.name,
+    message: truncateText(journal.notes),
+    issueSubject: issue.subject,
+    trackerName: issue.tracker.name,
+    statusName: issue.status.name,
+    statusId: issue.status.id,
+    createdOn: journal.createdOn,
+  };
+}
+
+function buildUpdateActivity(
+  instanceId: string,
+  role: IssueRole,
+  issue: NormalizedIssue,
+  userName: string,
+): ActivityEntry {
+  return {
+    key: activityKey(instanceId, 'update', issue.id, undefined, issue.updatedOn),
+    instanceId,
+    issueId: issue.id,
+    role,
+    kind: 'update',
+    userName,
+    message: '',
+    issueSubject: issue.subject,
+    trackerName: issue.tracker.name,
+    statusName: issue.status.name,
+    statusId: issue.status.id,
+    createdOn: issue.updatedOn,
+  };
+}
+
+export function detectActivitiesForIssue(options: {
+  instanceId: string;
+  role: IssueRole;
+  issue: NormalizedIssue;
+  previousUpdatedOn?: string;
+  journals: JournalEntry[];
+  lastJournalId: number;
+  bootstrap: boolean;
+}): { activities: ActivityEntry[]; nextJournalId: number } {
+  const { instanceId, role, issue, previousUpdatedOn, journals, lastJournalId, bootstrap } = options;
+  const maxJournalId = journals.reduce((max, journal) => Math.max(max, journal.id), lastJournalId);
+
+  if (bootstrap || previousUpdatedOn === undefined) {
+    return { activities: [], nextJournalId: maxJournalId };
+  }
+
+  const newJournals = journals.filter((journal) => journal.id > lastJournalId);
+  const activities: ActivityEntry[] = [];
+  let hadComment = false;
+
+  for (const journal of newJournals) {
+    if (!journal.notes.trim()) continue;
+    hadComment = true;
+    activities.push(buildCommentActivity(instanceId, role, issue, journal));
+  }
+
+  if (previousUpdatedOn !== issue.updatedOn && !hadComment) {
+    const updateJournal = newJournals.reduce<JournalEntry | undefined>(
+      (latest, journal) => (!latest || journal.id > latest.id ? journal : latest),
+      undefined,
+    );
+    const userName = updateJournal?.user.name ?? issue.author.name;
+    activities.push(buildUpdateActivity(instanceId, role, issue, userName));
+  }
+
+  return { activities, nextJournalId: maxJournalId };
+}
+
+export function sortActivities(activity: ActivityEntry[]): ActivityEntry[] {
+  return [...activity].sort(
+    (a, b) => new Date(b.createdOn).getTime() - new Date(a.createdOn).getTime(),
+  );
+}
+
+export function filterActivitiesForWorkspace(
+  activity: ActivityEntry[],
+  instanceId: string,
+): ActivityEntry[] {
+  return sortActivities(activity.filter((entry) => entry.instanceId === instanceId));
+}

@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { sanitizeGlobalSettings, sanitizeInstance } from '@/src/shared/domain/settings-validation';
+import { createDefaultInstance } from '@/src/shared/domain/types';
+
+describe('settings-validation', () => {
+  it('clamps global notification limits', () => {
+    expect(sanitizeGlobalSettings({ locale: 'en', maxNotificationsPerCycle: 99 }).maxNotificationsPerCycle).toBe(10);
+    expect(sanitizeGlobalSettings({ locale: 'xx' as 'cs', maxNotificationsPerCycle: 0 }).locale).toBe('cs');
+  });
+
+  it('clamps instance poll and filter limits', () => {
+    const instance = sanitizeInstance(createDefaultInstance({
+      pollIntervalMin: 0,
+      filters: { statusIds: [1, Number.NaN], trackerIds: [], limit: 500 },
+    }));
+
+    expect(instance.pollIntervalMin).toBe(1);
+    expect(instance.filters.limit).toBe(100);
+    expect(instance.filters.statusIds).toEqual([1]);
+  });
+});
