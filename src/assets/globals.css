@@ -235,19 +235,109 @@ html.popup-page #root {
 .popup-tab-bar {
   display: flex;
   flex-shrink: 0;
-  gap: 0.25rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
   border-bottom: 1px solid #edeff0;
   background: #fff;
-  padding: 0.5rem 1rem 0;
+  padding: 0.25rem 1rem 0;
+}
+
+.popup-tab-bar-tabs {
+  display: flex;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.popup-tab-bar-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.125rem;
+  padding-bottom: 0.25rem;
+}
+
+.popup-tab-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  padding: 0.25rem;
+  color: #787c81;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.popup-tab-action:hover:not(:disabled) {
+  background: #f4f6f8;
+  color: #1985ff;
+}
+
+.popup-tab-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.popup-tab-search {
+  display: flex;
+  align-items: center;
+}
+
+.popup-tab-search--open {
+  gap: 0.25rem;
+  width: 9rem;
+  border: 1px solid #e0e5ec;
+  border-radius: 0.375rem;
+  background: #fff;
+  padding: 0.125rem 0.375rem;
+  animation: popup-tab-search-in 0.15s ease-out;
+}
+
+@keyframes popup-tab-search-in {
+  from {
+    opacity: 0;
+    width: 1.75rem;
+  }
+
+  to {
+    opacity: 1;
+    width: 9rem;
+  }
+}
+
+.popup-tab-search-icon {
+  flex-shrink: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: #787c81;
+}
+
+.popup-tab-search-input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: #333;
+  outline: none;
+}
+
+.popup-tab-search-input::placeholder {
+  color: #787c81;
 }
 
 .popup-tab {
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  padding: 0.375rem 0.75rem 0.625rem;
-  font-size: 0.8125rem;
+  padding: 0.25rem 0.5rem 0.375rem;
+  font-size: 0.75rem;
   font-weight: 600;
+  line-height: 1.2;
   color: #787c81;
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s;
@@ -276,7 +366,7 @@ html.popup-page #root {
 .task-list-header,
 .task-row {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr) 5.5rem 5.5rem 2.25rem;
+  grid-template-columns: 3rem 1.25rem minmax(0, 1fr) minmax(0, 5.5rem) 2.25rem;
   align-items: center;
   gap: 0.5rem;
   padding: 0.625rem 1rem;
@@ -306,8 +396,18 @@ html.popup-page #root {
 
 .task-row-id {
   position: relative;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
   font-weight: 700;
   color: #1985ff;
+  cursor: pointer;
+  text-align: left;
+}
+
+.task-row-id:hover {
+  text-decoration: underline;
 }
 
 .task-row-unread-dot {
@@ -326,14 +426,21 @@ html.popup-page #root {
 }
 
 .task-row-type {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: #787c81;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  cursor: default;
 }
 
 .task-row-status {
+  display: block;
   justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .task-row-link {
@@ -462,19 +569,14 @@ html.popup-page #root {
   text-decoration: underline;
 }
 
-.popup-toolbar {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  gap: 0.625rem;
-  border-bottom: 1px solid #edeff0;
-  padding: 0.625rem 1rem;
-}
-
 .popup-filter-bar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.375rem;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid #edeff0;
+  background: #fff;
 }
 
 .popup-filter-pill {
@@ -484,18 +586,23 @@ html.popup-page #root {
   padding: 0.25rem 0.625rem;
   font-size: 0.6875rem;
   font-weight: 600;
-  color: #555;
+  color: #787c81;
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
 }
 
 .popup-filter-pill:hover {
-  background: #e8f3ff;
-  color: #1985ff;
+  background: #e8eaed;
+  color: #555;
 }
 
 .popup-filter-pill--active {
-  background: #1985ff;
+  background: #555;
+  color: #fff;
+}
+
+.popup-filter-pill--active:hover {
+  background: #444;
   color: #fff;
 }
 

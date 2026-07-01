@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDistanceToNow } from 'date-fns';
-import { cs, enUS } from 'date-fns/locale';
-import { RefreshCw, Search } from 'lucide-react';
+import { enUS } from 'date-fns/locale';
 import {
   ActivityRow,
   NotificationsFooter,
@@ -14,22 +13,20 @@ import {
   TaskRow,
 } from '@/src/components/layout/notification-list';
 import { Button } from '@/src/components/ui/button';
-import { Input, Select } from '@/src/components/ui/input';
 import { Skeleton } from '@/src/components/ui/card';
-import { unreadKey } from '@/src/lib/utils';
 import {
   countUnreadActivities,
   filterActivitiesForWorkspace,
 } from '@/src/shared/domain/activity-tracker';
-import { countUnreadByRole, orderIssuesByIds, sortIssues } from '@/src/shared/domain/unread-tracker';
-import type { ActivityEntry, AppState, IssueRole, NormalizedIssue, PopupTab, SortOrder } from '@/src/shared/domain/types';
+import { orderIssuesByIds, sortIssues } from '@/src/shared/domain/unread-tracker';
+import type { ActivityEntry, AppState, IssueRole, NormalizedIssue, PopupTab } from '@/src/shared/domain/types';
 import { sendMessage } from '@/src/shared/messaging/protocol';
 
-const dateLocales = { cs, en: enUS };
 const COMPACT_LIMIT = 8;
+const TASK_SORT_ORDER = 'created' as const;
 
 export function PopupApp() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [state, setState] = useState<AppState | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -79,7 +76,6 @@ export function PopupApp() {
   }, [state]);
 
   const activeTab = state?.ui.activeTab ?? 'activity';
-  const sortOrder = state?.ui.sortOrder ?? 'updated';
   const readSet = useMemo(() => new Set(state?.readKeys ?? []), [state?.readKeys]);
 
   const enabledRoles = useMemo(() => {
@@ -128,8 +124,8 @@ export function PopupApp() {
   const taskFingerprint = useMemo(() => {
     if (!state || !activeInstance) return '';
     const cached = state.cache[`${activeInstance.id}:${activeRole}`] ?? [];
-    return `${activeInstance.id}:${activeRole}:tasks:${sortOrder}:${cached.map((c) => `${c.issue.id}:${c.issue.updatedOn}`).join('|')}`;
-  }, [state, activeInstance, activeRole, sortOrder]);
+    return `${activeInstance.id}:${activeRole}:tasks:${cached.map((c) => `${c.issue.id}:${c.issue.updatedOn}`).join('|')}`;
+  }, [state, activeInstance, activeRole]);
 
   const tasks = useMemo(() => {
     if (!state || !activeInstance) return [] as NormalizedIssue[];
@@ -138,7 +134,7 @@ export function PopupApp() {
 
     if (taskFingerprint !== taskFingerprintRef.current) {
       taskFingerprintRef.current = taskFingerprint;
-      taskOrderRef.current = sortIssues(normalized, readSet, activeInstance.id, sortOrder).map((i) => i.id);
+      taskOrderRef.current = sortIssues(normalized, new Set(), activeInstance.id, TASK_SORT_ORDER).map((i) => i.id);
     }
 
     const ordered = orderIssuesByIds(normalized, taskOrderRef.current);
@@ -151,19 +147,14 @@ export function PopupApp() {
         issue.tracker.name.toLowerCase().includes(q) ||
         issue.status.name.toLowerCase().includes(q),
     );
-  }, [state, activeInstance, activeRole, sortOrder, readSet, search, taskFingerprint]);
+  }, [state, activeInstance, activeRole, search, taskFingerprint]);
 
   const roleCounts = useMemo(() => {
     if (!state || !activeInstance) return {} as Record<string, number>;
     return Object.fromEntries(
-      enabledRoles.map((role) => [role, countUnreadByRole(state.unread, activeInstance.id, role)]),
+      enabledRoles.map((role) => [role, (state.cache[`${activeInstance.id}:${role}`] ?? []).length]),
     );
   }, [state, activeInstance, enabledRoles]);
-
-  const taskUnreadCount = useMemo(() => {
-    if (!activeInstance) return 0;
-    return roleCounts[activeRole] ?? 0;
-  }, [activeInstance, activeRole, roleCounts]);
 
   const visibleActivities = expanded ? activities : activities.slice(0, COMPACT_LIMIT);
   const visibleTasks = expanded ? tasks : tasks.slice(0, COMPACT_LIMIT);
@@ -200,11 +191,6 @@ export function PopupApp() {
     await loadState();
   };
 
-  const handleSortChange = async (value: SortOrder) => {
-    await sendMessage('SAVE_UI', { sortOrder: value });
-    await loadState();
-  };
-
   const handleRoleChange = async (role: IssueRole) => {
     await sendMessage('SAVE_UI', { activeRole: role });
     setExpanded(false);
@@ -233,15 +219,6 @@ export function PopupApp() {
   const openTaskInRedmine = async (issue: NormalizedIssue) => {
     if (!activeInstance) return;
     await sendMessage('OPEN_ISSUE', { instanceId: activeInstance.id, issueId: issue.id });
-    const key = unreadKey(activeInstance.id, issue.id, issue.updatedOn);
-    if (!readSet.has(key)) {
-      await sendMessage('MARK_READ', {
-        instanceId: activeInstance.id,
-        issueId: issue.id,
-        updatedOn: issue.updatedOn,
-      });
-      await loadState();
-    }
   };
 
   const roleLabels = useMemo(
@@ -249,7 +226,6 @@ export function PopupApp() {
     [enabledRoles, t],
   );
 
-  const locale = dateLocales[i18n.language as 'cs' | 'en'] ?? enUS;
   const tabLabels = { activity: t('app.activity'), tasks: t('app.myTasks') };
 
   if (loading) {
@@ -300,35 +276,25 @@ export function PopupApp() {
         workspaceName={activeInstance?.name ?? '—'}
         workspaces={state.instances.map((i) => ({ id: i.id, name: i.name }))}
         activeWorkspaceId={activeInstance?.id}
-        unreadCount={activeTab === 'activity' ? totalUnread : taskUnreadCount}
+        unreadCount={activeTab === 'activity' ? totalUnread : 0}
         clearLabel={t('app.clearNotifications')}
         onWorkspaceChange={(id) => void handleInstanceChange(id)}
         onClear={() => void handleMarkAllRead()}
         onSettings={() => void sendMessage('OPEN_OPTIONS')}
       />
 
-      <PopupTabBar activeTab={activeTab} labels={tabLabels} onChange={(tab) => void handleTabChange(tab)} />
-
-      {(expanded || activeTab === 'tasks') && (
-        <div className="popup-toolbar">
-          <div className="flex items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#787c81]" />
-              <Input className="pl-9" placeholder={t('app.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
-            </div>
-            {activeTab === 'tasks' && (
-              <Select className="w-[130px]" value={sortOrder} onChange={(e) => void handleSortChange(e.target.value as SortOrder)}>
-                {Object.keys(t('sort', { returnObjects: true }) as Record<string, string>).map((key) => (
-                  <option key={key} value={key}>{t(`sort.${key as SortOrder}`)}</option>
-                ))}
-              </Select>
-            )}
-            <Button variant="ghost" size="icon" onClick={() => void handleRefresh()} disabled={refreshing} title={t('app.refresh')}>
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-            </Button>
-          </div>
-        </div>
-      )}
+      <PopupTabBar
+        key={activeTab}
+        activeTab={activeTab}
+        labels={tabLabels}
+        onChange={(tab) => void handleTabChange(tab)}
+        search={search}
+        searchPlaceholder={t('app.search')}
+        onSearchChange={setSearch}
+        onRefresh={() => void handleRefresh()}
+        refreshing={refreshing}
+        refreshTitle={t('app.refresh')}
+      />
 
       {error && <p className="bg-[#fcd6d8] px-4 py-2 text-xs text-[#fc5c65]">{error}</p>}
 
@@ -341,7 +307,7 @@ export function PopupApp() {
               <ActivityRow
                 key={entry.key}
                 entry={entry}
-                timeLabel={formatDistanceToNow(new Date(entry.createdOn), { addSuffix: true, locale })}
+                timeLabel={formatDistanceToNow(new Date(entry.createdOn), { addSuffix: true, locale: enUS })}
                 unread={!readSet.has(entry.key)}
                 commentLabel={t('app.newComment')}
                 updateLabel={t('app.issueUpdated')}
@@ -369,7 +335,6 @@ export function PopupApp() {
                 <TaskRow
                   key={issue.id}
                   issue={issue}
-                  unread={!readSet.has(unreadKey(activeInstance!.id, issue.id, issue.updatedOn))}
                   typeLabel={t('app.openInRedmine')}
                   onOpenInRedmine={() => void openTaskInRedmine(issue)}
                 />

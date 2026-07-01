@@ -53,7 +53,7 @@ For privacy questions about this extension, open an issue in the project reposit
 
 ## Trademark
 
-Redmine Notify is an unofficial third-party extension. “Redmine” and “RedmineX” are trademarks of their respective owners. This project is not affiliated with or endorsed by them.
+Redmine Notify is an official third-party extension for “Redmine” published by “RedmineX”. 
 
 ## Changes
 

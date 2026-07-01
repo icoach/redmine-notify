@@ -42,17 +42,17 @@ export function statusClass(name: string): string {
 
   const match = (patterns: string[]) => patterns.some((p) => key.includes(p));
 
-  if (match(['closed', 'uzavren', 'archiv'])) return 'bg-[#9ca3af] text-white';
-  if (match(['reject', 'zamit', 'odmit'])) return 'bg-[#fc5c65] text-white';
-  if (match(['new', 'novy', 'nov'])) return 'bg-[#1985ff] text-white';
-  if (match(['progress', 'probih', 'pracuj', 'develop', 'implement'])) return 'bg-[#f59e0b] text-white';
-  if (match(['resolved', 'vyresen', 'complete', 'done', 'hotov'])) return 'bg-[#00a884] text-white';
-  if (match(['feedback', 'zpetna', 'review', 'kontrol'])) return 'bg-[#a855f7] text-white';
-  if (match(['wait', 'cek', 'pending', 'client', 'klient'])) return 'bg-[#fb923c] text-white';
-  if (match(['test', 'qa', 'overov'])) return 'bg-[#6366f1] text-white';
-  if (match(['pause', 'pozast', 'hold', 'blok'])) return 'bg-[#787c81] text-white';
+  if (match(['closed', 'uzavren', 'archiv'])) return 'bg-[#eef1f4] text-[#787c81]';
+  if (match(['reject', 'zamit', 'odmit'])) return 'bg-[#fde8ea] text-[#e03544]';
+  if (match(['new', 'novy', 'nov'])) return 'bg-[#e8f3ff] text-[#1985ff]';
+  if (match(['progress', 'probih', 'pracuj', 'develop', 'implement'])) return 'bg-[#fef3c7] text-[#d97706]';
+  if (match(['resolved', 'vyresen', 'complete', 'done', 'hotov'])) return 'bg-[#d1fae5] text-[#059669]';
+  if (match(['feedback', 'zpetna', 'review', 'kontrol'])) return 'bg-[#f3e8ff] text-[#9333ea]';
+  if (match(['wait', 'cek', 'pending', 'client', 'klient'])) return 'bg-[#ffedd5] text-[#ea580c]';
+  if (match(['test', 'qa', 'overov'])) return 'bg-[#e0e7ff] text-[#4f46e5]';
+  if (match(['pause', 'pozast', 'hold', 'blok'])) return 'bg-[#eef1f4] text-[#555]';
 
-  return 'bg-[#759fcf] text-white';
+  return 'bg-[#e8eef4] text-[#5a8fc4]';
 }
 
 export function priorityClass(name: string): string {

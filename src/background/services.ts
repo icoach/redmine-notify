@@ -311,32 +311,15 @@ export async function markActivityRead(key: string): Promise<void> {
 }
 
 export async function markAllRead(): Promise<void> {
-  const instances = await storage.getInstances();
   const activity = await storage.getActivity();
   const readKeys = await storage.getReadKeys();
   const readSet = new Set(readKeys);
-  const markedKeys = new Set<string>();
 
   for (const entry of activity) {
     readSet.add(entry.key);
-    markedKeys.add(entry.key);
-  }
-
-  for (const instance of instances) {
-    for (const roleConfig of instance.roles) {
-      if (!roleConfig.enabled) continue;
-      const cached = await storage.getCachedIssues(instance.id, roleConfig.role);
-      for (const item of cached) {
-        const key = unreadKey(instance.id, item.issue.id, item.issue.updatedOn);
-        readSet.add(key);
-        markedKeys.add(key);
-      }
-    }
   }
 
   await storage.saveReadKeys(Array.from(readSet));
-  const unread = (await storage.getUnread()).filter((entry) => !markedKeys.has(entry.key));
-  await storage.saveUnread(unread);
   await refreshBadge();
 }
 

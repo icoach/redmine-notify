@@ -120,18 +120,18 @@ export interface AppState {
     activeRole: IssueRole;
     activeTab: PopupTab;
     sortOrder: SortOrder;
-    locale: 'cs' | 'en';
+    locale: 'en';
   };
 }
 
 export interface GlobalSettings {
   maxNotificationsPerCycle: number;
-  locale: 'cs' | 'en';
+  locale: 'en';
 }
 
 export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   maxNotificationsPerCycle: 4,
-  locale: 'cs',
+  locale: 'en',
 };
 
 export const DEFAULT_ROLE_CONFIGS: RoleConfig[] = [

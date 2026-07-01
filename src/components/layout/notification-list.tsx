@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Bug, Check, ChevronDown, ChevronRight, ClipboardList, ExternalLink, FileText, HelpCircle, Info, Layers, MessageSquare, Settings2 } from 'lucide-react';
+import { Bug, Check, ChevronDown, ChevronRight, ClipboardList, ExternalLink, FileText, HelpCircle, Info, Layers, MessageSquare, RefreshCw, Search, Settings2 } from 'lucide-react';
 import { cn, statusClass } from '@/src/lib/utils';
 import { Button } from '@/src/components/ui/button';
 import { Badge } from '@/src/components/ui/badge';
@@ -123,23 +123,103 @@ export function PopupTabBar({
   activeTab,
   labels,
   onChange,
+  search,
+  searchPlaceholder,
+  onSearchChange,
+  onRefresh,
+  refreshing,
+  refreshTitle,
 }: {
   activeTab: PopupTab;
   labels: Record<PopupTab, string>;
   onChange: (tab: PopupTab) => void;
+  search?: string;
+  searchPlaceholder?: string;
+  onSearchChange?: (value: string) => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  refreshTitle?: string;
 }) {
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const hasSearch = search !== undefined && onSearchChange !== undefined;
+  const showSearchField = hasSearch && (searchOpen || Boolean(search?.trim()));
+
+  useEffect(() => {
+    if (showSearchField) inputRef.current?.focus();
+  }, [showSearchField]);
+
+  useEffect(() => {
+    if (!showSearchField) return;
+    const onClick = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node) && !search?.trim()) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClick);
+    return () => document.removeEventListener('mousedown', onClick);
+  }, [showSearchField, search]);
+
   return (
     <div className="popup-tab-bar">
-      {(['activity', 'tasks'] as PopupTab[]).map((tab) => (
-        <button
-          key={tab}
-          type="button"
-          className={cn('popup-tab', activeTab === tab && 'popup-tab--active')}
-          onClick={() => onChange(tab)}
-        >
-          {labels[tab]}
-        </button>
-      ))}
+      <div className="popup-tab-bar-tabs">
+        {(['activity', 'tasks'] as PopupTab[]).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            className={cn('popup-tab', activeTab === tab && 'popup-tab--active')}
+            onClick={() => onChange(tab)}
+          >
+            {labels[tab]}
+          </button>
+        ))}
+      </div>
+      {(hasSearch || onRefresh) && (
+        <div className="popup-tab-bar-actions">
+          {hasSearch && (
+            <div ref={searchRef} className={cn('popup-tab-search', showSearchField && 'popup-tab-search--open')}>
+              {showSearchField ? (
+                <>
+                  <Search className="popup-tab-search-icon" strokeWidth={2} />
+                  <input
+                    ref={inputRef}
+                    type="search"
+                    className="popup-tab-search-input"
+                    placeholder={searchPlaceholder}
+                    value={search}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape' && !search?.trim()) setSearchOpen(false);
+                    }}
+                  />
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="popup-tab-action"
+                  onClick={() => setSearchOpen(true)}
+                  aria-label={searchPlaceholder}
+                >
+                  <Search className="h-3.5 w-3.5" strokeWidth={2} />
+                </button>
+              )}
+            </div>
+          )}
+          {onRefresh && (
+            <button
+              type="button"
+              className="popup-tab-action"
+              onClick={onRefresh}
+              disabled={refreshing}
+              title={refreshTitle}
+              aria-label={refreshTitle}
+            >
+              <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} strokeWidth={2} />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -217,27 +297,27 @@ export function TaskRow({
   issue,
   onOpenInRedmine,
   typeLabel,
-  unread = false,
 }: {
   issue: NormalizedIssue;
   onOpenInRedmine: () => void;
   typeLabel: string;
-  unread?: boolean;
 }) {
   const Icon = trackerIcon(issue.tracker.name);
 
   return (
-    <div className={cn('task-row', unread && 'task-row--unread')}>
-      <span className="task-row-id">
-        {unread && <span className="notif-unread-dot task-row-unread-dot" aria-hidden />}
+    <div className="task-row">
+      <button type="button" className="task-row-id" onClick={onOpenInRedmine}>
         #{issue.id}
+      </button>
+      <span className="task-row-type" title={issue.tracker.name} aria-label={issue.tracker.name}>
+        <Icon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
       </span>
       <span className="task-row-subject">{issue.subject}</span>
-      <span className="task-row-type">
-        <Icon className="mr-1 inline h-3.5 w-3.5 text-[#787c81]" strokeWidth={2} />
-        {issue.tracker.name}
-      </span>
-      <Badge variant="status" className={cn('task-row-status', statusClass(issue.status.name))}>
+      <Badge
+        variant="status"
+        className={cn('task-row-status', statusClass(issue.status.name))}
+        title={issue.status.name}
+      >
         {issue.status.name}
       </Badge>
       <button
@@ -256,8 +336,8 @@ export function TaskListHeader({ labels }: { labels: { id: string; subject: stri
   return (
     <div className="task-list-header">
       <span>{labels.id}</span>
+      <span className="task-list-header-type" aria-label={labels.type} />
       <span>{labels.subject}</span>
-      <span>{labels.type}</span>
       <span>{labels.status}</span>
       <span aria-hidden />
     </div>

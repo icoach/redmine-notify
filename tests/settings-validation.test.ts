@@ -5,7 +5,7 @@ import { createDefaultInstance } from '@/src/shared/domain/types';
 describe('settings-validation', () => {
   it('clamps global notification limits', () => {
     expect(sanitizeGlobalSettings({ locale: 'en', maxNotificationsPerCycle: 99 }).maxNotificationsPerCycle).toBe(10);
-    expect(sanitizeGlobalSettings({ locale: 'xx' as 'cs', maxNotificationsPerCycle: 0 }).locale).toBe('cs');
+    expect(sanitizeGlobalSettings({ locale: 'xx' as 'en', maxNotificationsPerCycle: 0 }).locale).toBe('en');
   });
 
   it('clamps instance poll and filter limits', () => {

@@ -16,8 +16,8 @@ const ALL_ROLES: IssueRole[] = ['assigned', 'reported', 'watched'];
 const DEFAULT_UI: AppState['ui'] = {
   activeRole: 'assigned',
   activeTab: 'activity',
-  sortOrder: 'unread-first',
-  locale: 'cs',
+  sortOrder: 'created',
+  locale: 'en',
 };
 
 async function get<T>(key: string, fallback: T): Promise<T> {
@@ -130,12 +130,13 @@ export class StorageRepository {
   }
 
   async getUi(): Promise<AppState['ui']> {
-    return get(STORAGE_KEYS.ui, DEFAULT_UI);
+    const ui = await get(STORAGE_KEYS.ui, DEFAULT_UI);
+    return { ...ui, locale: 'en' };
   }
 
   async saveUi(ui: Partial<AppState['ui']>): Promise<void> {
     const current = await this.getUi();
-    await set(STORAGE_KEYS.ui, { ...current, ...ui });
+    await set(STORAGE_KEYS.ui, { ...current, ...ui, locale: 'en' });
   }
 
   async getGlobalSettings(): Promise<GlobalSettings> {

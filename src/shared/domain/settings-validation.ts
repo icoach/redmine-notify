@@ -9,7 +9,7 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
 
 export function sanitizeGlobalSettings(settings: GlobalSettings): GlobalSettings {
   return {
-    locale: settings.locale === 'en' ? 'en' : 'cs',
+    locale: 'en',
     maxNotificationsPerCycle: clampInt(
       settings.maxNotificationsPerCycle,
       1,

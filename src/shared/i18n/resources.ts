@@ -1,88 +1,4 @@
-export const cs = {
-  app: {
-    title: 'Redmine Notify',
-    loading: 'Načítám…',
-    emptyWorkspaces: 'Zatím nemáš přidaný žádný workspace.',
-    addWorkspace: 'Přidat workspace',
-    openSettings: 'Nastavení',
-    refresh: 'Obnovit',
-    search: 'Hledat…',
-    sort: 'Řazení',
-    filter: 'Filtr',
-    noIssues: 'Žádné tasky v tomto pohledu.',
-    lastSync: 'Poslední sync',
-    error: 'Chyba',
-    copyId: 'Kopírovat #',
-    openInRedmine: 'Otevřít v Redmine',
-    markRead: 'Označit jako přečtené',
-    copied: 'Zkopírováno',
-    notifications: 'Notifikace',
-    clearNotifications: 'Vymazat vše',
-    showAllNotifications: 'Zobrazit všechny notifikace',
-    showLess: 'Zobrazit méně',
-    activity: 'Activity',
-    myTasks: 'My tasks',
-    noActivity: 'Zatím žádná aktivita.',
-    newComment: 'Nový komentář',
-    issueUpdated: 'Task aktualizován',
-    promoTagline: 'Bring modern UX to your Redmine',
-    promoCta: 'Learn more',
-  },
-  roles: {
-    assigned: 'Assigned',
-    reported: 'Reported',
-    watched: 'Watched',
-  },
-  tasks: {
-    id: 'ID',
-    subject: 'Subject',
-    type: 'Type',
-    status: 'Status',
-  },
-  sort: {
-    'unread-first': 'Nepřečtené nahoře',
-    priority: 'Priorita',
-    updated: 'Aktualizace',
-    created: 'Vytvoření',
-  },
-  options: {
-    title: 'Nastavení Redmine Notify',
-    workspace: 'Workspace',
-    addWorkspace: 'Add workspace',
-    editWorkspace: 'Upravit workspace',
-    deleteInstance: 'Smazat',
-    testConnection: 'Otestovat připojení',
-    save: 'Uložit',
-    cancel: 'Zrušit',
-    name: 'Název',
-    url: 'URL',
-    apiKey: 'API key',
-    enabled: 'Aktivní',
-    pollInterval: 'Interval (min)',
-    roles: 'Role',
-    statuses: 'Statusy',
-    trackers: 'Trackery',
-    limit: 'Limit issues',
-    notifications: 'Notifikace',
-    notificationStatuses: 'Statusy pro notifikace',
-    globalSettings: 'Globální nastavení',
-    locale: 'Jazyk',
-    maxNotifications: 'Max notifikací / cyklus',
-    connectionOk: 'Připojení OK',
-    connected: 'Připojeno',
-    connectionFailed: 'Připojení selhalo',
-    saved: 'Uloženo',
-    invalidUrl: 'Zadej platnou URL (https://…)',
-    invalidUrlEmpty: 'URL je povinná',
-    unsupportedUrlScheme: 'Povolené jsou jen http:// a https:// URL',
-    permissionDenied: 'Přístup k Redmine serveru nebyl povolen',
-    saveFailed: 'Uložení se nezdařilo',
-    allStatuses: 'Všechny statusy',
-    allTrackers: 'Všechny trackery',
-  },
-};
-
-export const en: typeof cs = {
+export const en = {
   app: {
     title: 'Redmine Notify',
     loading: 'Loading…',
@@ -152,6 +68,8 @@ export const en: typeof cs = {
     globalSettings: 'Global settings',
     locale: 'Language',
     maxNotifications: 'Max notifications / cycle',
+    maxNotificationsHint:
+      'Limits how many desktop notifications are shown after each background sync while the popup is closed. Any extra activity still appears in the Activity tab.',
     connectionOk: 'Connection OK',
     connected: 'Connected',
     connectionFailed: 'Connection failed',
@@ -166,6 +84,6 @@ export const en: typeof cs = {
   },
 };
 
-export type Locale = 'cs' | 'en';
+export type Locale = 'en';
 
-export const resources = { cs: { translation: cs }, en: { translation: en } };
+export const resources = { en: { translation: en } };

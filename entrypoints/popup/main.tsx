@@ -36,8 +36,8 @@ async function mount() {
     bindPopupLifecycle();
     heartbeatTimer = setInterval(() => void touchPopupHeartbeat(), HEARTBEAT_INTERVAL_MS);
 
-    const state = await sendMessage('GET_STATE');
-    await initI18n(state.ui.locale);
+    await sendMessage('GET_STATE');
+    await initI18n();
 
     document.documentElement.classList.add('popup-page');
     document.body.classList.add('popup-page');

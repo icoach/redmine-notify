@@ -9,7 +9,7 @@ export default defineConfig({
   manifest: {
     name: "Redmine Notify",
     description:
-      "Unofficial Redmine notification center and task inbox for self-hosted instances. Not affiliated with Redmine or RedmineX.",
+      "Simple Redmine extension to help you receive notifications and manage your tasks. Works with multiple accounts. Developed by RedmineX.",
     permissions: ["alarms", "notifications", "storage", "tabs"],
     optional_host_permissions: ["http://*/*", "https://*/*"],
     action: {

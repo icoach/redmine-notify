@@ -24,7 +24,7 @@ import { requestHostPermissions } from '@/src/shared/permissions/host-access';
 type WizardStep = 'list' | 'form';
 
 export function OptionsApp() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [step, setStep] = useState<WizardStep>('list');
   const [instances, setInstances] = useState<RedmineInstance[]>([]);
   const [globalSettings, setGlobalSettings] = useState<GlobalSettings>(DEFAULT_GLOBAL_SETTINGS);
@@ -42,10 +42,9 @@ export function OptionsApp() {
       const state = await sendMessage('GET_STATE');
       setInstances(state.instances);
       const gs = await chrome.storage.local.get('globalSettings');
-      setGlobalSettings((gs.globalSettings as GlobalSettings | undefined) ?? DEFAULT_GLOBAL_SETTINGS);
-      await i18n.changeLanguage(state.ui.locale);
+      setGlobalSettings({ ...((gs.globalSettings as GlobalSettings | undefined) ?? DEFAULT_GLOBAL_SETTINGS), locale: 'en' });
     })();
-  }, [i18n]);
+  }, []);
 
   const startCreate = () => {
     setDraft(createDefaultInstance());
@@ -161,9 +160,8 @@ export function OptionsApp() {
   };
 
   const handleSaveGlobal = async () => {
-    await sendMessage('SAVE_GLOBAL_SETTINGS', { settings: globalSettings });
-    await sendMessage('SAVE_UI', { locale: globalSettings.locale });
-    await i18n.changeLanguage(globalSettings.locale);
+    await sendMessage('SAVE_GLOBAL_SETTINGS', { settings: { ...globalSettings, locale: 'en' } });
+    await sendMessage('SAVE_UI', { locale: 'en' });
     setMessage(t('options.saved'));
   };
 
