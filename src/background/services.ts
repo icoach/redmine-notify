@@ -1,4 +1,4 @@
-import { buildIssueUrl, unreadKey } from '@/src/lib/utils';
+import { buildIssueUrl, stripHtml, unreadKey } from '@/src/lib/utils';
 import { parseWorkspaceUrl } from '@/src/lib/url-validation';
 import { RedmineApiClient } from '@/src/shared/api/redmine-client';
 import {
@@ -101,7 +101,7 @@ export async function showActivityNotifications(
         type: 'basic',
         iconUrl: chrome.runtime.getURL('icon/128.png'),
         title: `[${instance.name}] #${entry.issueId} — ${entry.userName}`,
-        message: entry.message || entry.issueSubject,
+        message: stripHtml(entry.message) || entry.issueSubject,
         priority: 1,
       });
       continue;

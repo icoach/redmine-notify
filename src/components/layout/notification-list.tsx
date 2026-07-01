@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Bug, Check, ChevronDown, ChevronRight, ClipboardList, ExternalLink, FileText, HelpCircle, Info, Layers, MessageSquare, RefreshCw, Search, Settings2 } from 'lucide-react';
-import { cn, statusClass } from '@/src/lib/utils';
+import { cn, statusClass, stripHtml } from '@/src/lib/utils';
 import { Button } from '@/src/components/ui/button';
 import { Badge } from '@/src/components/ui/badge';
 import type { ActivityEntry, IssueRole, NormalizedIssue, PopupTab } from '@/src/shared/domain/types';
@@ -228,7 +228,6 @@ export function ActivityRow({
   entry,
   timeLabel,
   unread,
-  commentLabel,
   updateLabel,
   onOpenInRedmine,
   onMarkRead,
@@ -236,7 +235,6 @@ export function ActivityRow({
   entry: ActivityEntry;
   timeLabel: string;
   unread: boolean;
-  commentLabel: string;
   updateLabel: string;
   onOpenInRedmine: () => void;
   onMarkRead?: () => void;
@@ -273,7 +271,7 @@ export function ActivityRow({
             <span className="font-normal">{entry.issueSubject}</span>
           </span>
           <span className="notif-preview">
-            {entry.kind === 'comment' ? `${commentLabel}: ${entry.message}` : updateLabel}
+            {entry.kind === 'comment' ? stripHtml(entry.message) : updateLabel}
           </span>
           <span className="notif-meta">
             <Badge variant="status" className={statusClass(entry.statusName)}>{entry.statusName}</Badge>

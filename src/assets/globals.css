@@ -353,14 +353,15 @@ html.popup-page #root {
 }
 
 .notif-preview {
-  display: block;
+  display: -webkit-box;
   overflow: hidden;
   margin-top: 0.25rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   font-size: 0.75rem;
   line-height: 1.35;
   color: #555;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .task-list-header,

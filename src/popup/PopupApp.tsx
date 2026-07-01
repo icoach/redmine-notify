@@ -21,6 +21,7 @@ import {
 import { orderIssuesByIds, sortIssues } from '@/src/shared/domain/unread-tracker';
 import type { ActivityEntry, AppState, IssueRole, NormalizedIssue, PopupTab } from '@/src/shared/domain/types';
 import { sendMessage } from '@/src/shared/messaging/protocol';
+import { stripHtml } from '@/src/lib/utils';
 
 const COMPACT_LIMIT = 8;
 const TASK_SORT_ORDER = 'created' as const;
@@ -115,7 +116,7 @@ export function PopupApp() {
     return ordered.filter(
       (entry) =>
         entry.issueSubject.toLowerCase().includes(q) ||
-        entry.message.toLowerCase().includes(q) ||
+        stripHtml(entry.message).toLowerCase().includes(q) ||
         String(entry.issueId).includes(q) ||
         entry.userName.toLowerCase().includes(q),
     );
@@ -309,7 +310,6 @@ export function PopupApp() {
                 entry={entry}
                 timeLabel={formatDistanceToNow(new Date(entry.createdOn), { addSuffix: true, locale: enUS })}
                 unread={!readSet.has(entry.key)}
-                commentLabel={t('app.newComment')}
                 updateLabel={t('app.issueUpdated')}
                 onOpenInRedmine={() => void openInRedmine(entry.instanceId, entry.issueId, entry.key)}
                 onMarkRead={!readSet.has(entry.key) ? () => void handleMarkActivityRead(entry) : undefined}

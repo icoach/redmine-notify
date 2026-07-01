@@ -34,6 +34,37 @@ export function activityKey(
   return `${instanceId}:update:${issueId}:${updatedOn ?? 'unknown'}`;
 }
 
+export function stripHtml(html: string): string {
+  if (!html) return '';
+
+  const withBreaks = html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>\s*/gi, '\n')
+    .replace(/<\/div>\s*/gi, '\n')
+    .replace(/<\/li>\s*/gi, '\n');
+
+  let text: string;
+  if (typeof DOMParser !== 'undefined') {
+    text = new DOMParser().parseFromString(withBreaks, 'text/html').body.textContent ?? '';
+  } else {
+    text = withBreaks
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)));
+  }
+
+  return text
+    .replace(/\u00a0/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
 export function statusClass(name: string): string {
   const key = name
     .toLowerCase()

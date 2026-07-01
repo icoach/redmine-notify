@@ -1,4 +1,4 @@
-import { activityKey } from '@/src/lib/utils';
+import { activityKey, stripHtml } from '@/src/lib/utils';
 import type { ActivityEntry, IssueRole, JournalEntry, NormalizedIssue } from './types';
 
 const MAX_ACTIVITY_PER_INSTANCE = 300;
@@ -63,7 +63,7 @@ function buildCommentActivity(
     kind: 'comment',
     journalId: journal.id,
     userName: journal.user.name,
-    message: truncateText(journal.notes),
+    message: truncateText(stripHtml(journal.notes)),
     issueSubject: issue.subject,
     trackerName: issue.tracker.name,
     statusName: issue.status.name,
