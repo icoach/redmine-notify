@@ -20,13 +20,9 @@ describe('parseWorkspaceUrl', () => {
     });
   });
 
-  it('accepts http localhost with port', () => {
-    const result = parseWorkspaceUrl('http://localhost:3000');
-    expect(result).toEqual({
-      ok: true,
-      url: 'http://localhost:3000',
-      originPattern: 'http://localhost:3000/*',
-    });
+  it('rejects http URLs', () => {
+    expect(parseWorkspaceUrl('http://localhost:3000')).toEqual({ ok: false, reason: 'https_required' });
+    expect(parseWorkspaceUrl('http://redmine.example.com/')).toEqual({ ok: false, reason: 'https_required' });
   });
 
   it('rejects empty input', () => {

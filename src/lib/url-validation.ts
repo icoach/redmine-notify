@@ -1,4 +1,4 @@
-export type WorkspaceUrlError = 'empty' | 'invalid' | 'unsupported_scheme';
+export type WorkspaceUrlError = 'empty' | 'invalid' | 'unsupported_scheme' | 'https_required';
 
 export type WorkspaceUrlResult =
   | { ok: true; url: string; originPattern: string }
@@ -15,8 +15,8 @@ export function parseWorkspaceUrl(input: string): WorkspaceUrlResult {
     return { ok: false, reason: 'invalid' };
   }
 
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return { ok: false, reason: 'unsupported_scheme' };
+  if (parsed.protocol !== 'https:') {
+    return { ok: false, reason: parsed.protocol === 'http:' ? 'https_required' : 'unsupported_scheme' };
   }
 
   const path = parsed.pathname.replace(/\/+$/, '');
@@ -30,6 +30,7 @@ export function workspaceUrlErrorKey(reason: WorkspaceUrlError): string {
     empty: 'options.invalidUrlEmpty',
     invalid: 'options.invalidUrl',
     unsupported_scheme: 'options.unsupportedUrlScheme',
+    https_required: 'options.httpsRequired',
   };
   return keys[reason];
 }

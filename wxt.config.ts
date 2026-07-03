@@ -9,9 +9,9 @@ export default defineConfig({
   manifest: {
     name: "Redmine Notify",
     description:
-      "Simple Redmine extension to help you receive notifications and manage your tasks. Works with multiple accounts. Developed by RedmineX.",
-    permissions: ["alarms", "notifications", "storage", "tabs"],
-    optional_host_permissions: ["http://*/*", "https://*/*"],
+      "Never miss what's going on in your Redmine. Get notified directly in your browser from multiple Redmine workspaces.",
+    permissions: ["alarms", "notifications", "storage"],
+    optional_host_permissions: ["https://*/*"],
     action: {
       default_title: "Redmine Notify",
     },

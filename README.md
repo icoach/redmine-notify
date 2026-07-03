@@ -46,7 +46,11 @@ API key: Redmine → *My account* → *API access key*.
 
 ## Privacy
 
-See [PRIVACY.md](./PRIVACY.md) for the privacy policy. Host this file publicly and use that URL in the Chrome Web Store listing.
+See [PRIVACY.md](./PRIVACY.md) for the privacy policy. Host this file publicly and use that URL in the Chrome Web Store listing (e.g. `https://icoach.github.io/redmine-notify/PRIVACY.md` via GitHub Pages, or the raw GitHub URL).
+
+## License
+
+[MIT](./LICENSE)
 
 ## Chrome Web Store checklist
 

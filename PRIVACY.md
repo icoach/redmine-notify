@@ -36,10 +36,9 @@ No data is sent to third-party analytics, advertising, or developer-owned server
 | `alarms` | Periodic background sync |
 | `notifications` | Desktop alerts for issue updates |
 | `storage` | Save workspaces and inbox state locally |
-| `tabs` | Open issues in Redmine when you click a notification |
-| Host access (optional, per workspace) | Call your Redmine instance API |
+| Host access (optional, HTTPS per workspace) | Call your Redmine instance API |
 
-Host access is requested when you save a workspace, for that Redmine domain only.
+Host access is requested when you save a workspace, for that Redmine HTTPS origin only.
 
 ## Data deletion
 
@@ -53,7 +52,7 @@ For privacy questions about this extension, open an issue in the project reposit
 
 ## Trademark
 
-Redmine Notify is an official third-party extension for “Redmine” published by “RedmineX”. 
+Redmine Notify is an unofficial, third-party extension. It is not affiliated with, endorsed by, or maintained by Redmine, RedmineX, or Easy Software. “Redmine” is a trademark of its respective owners.
 
 ## Changes
 

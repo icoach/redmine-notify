@@ -1,8 +1,17 @@
 {
   "name": "redmine-notify",
   "description": "Multi-instance Redmine notification center and task inbox",
-  "private": true,
   "version": "0.1.1",
+  "license": "MIT",
+  "author": "Martin Stanek <info@martinstanek.cz>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/icoach/redmine-notify.git"
+  },
+  "bugs": {
+    "url": "https://github.com/icoach/redmine-notify/issues"
+  },
+  "homepage": "https://github.com/icoach/redmine-notify#readme",
   "type": "module",
   "scripts": {
     "dev": "wxt",
