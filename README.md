@@ -2,7 +2,9 @@
 
 Chrome extension — multi-workspace Redmine notification center and task inbox.
 
-**Disclaimer:** This is an unofficial, third-party extension. It is not affiliated with, endorsed by, or maintained by Redmine, RedmineX, or Easy Software. The UI is inspired by the RedmineX look & feel.
+**Disclaimer:** This is an unofficial, third-party extension created in collaboration with [RedmineX](https://www.redmine-x.com/). It is not affiliated with or maintained by the Redmine project. Product details and updates: [Redmine Notify on RedmineX](https://www.redmine-x.com/redmine-notify-chrome-extension). The UI is inspired by the RedmineX look & feel.
+
+![Redmine Notify popup inbox](public/screen-1.png)
 
 ## Features
 
