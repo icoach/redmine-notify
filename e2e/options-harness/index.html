@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Options E2E Harness</title>
+    <script>
+      window.chrome = {
+        runtime: {
+          id: 'e2e-options-harness',
+          getURL: (path) => '/' + String(path).replace(/^\//, ''),
+        },
+        storage: {
+          local: {
+            _data: { globalSettings: { maxNotificationsPerCycle: 4, locale: 'en' } },
+            get: async (key) => {
+              const data = window.chrome.storage.local._data;
+              if (typeof key === 'string') return { [key]: data[key] };
+              if (Array.isArray(key)) {
+                return Object.fromEntries(key.map((k) => [k, data[k]]));
+              }
+              return Object.fromEntries(
+                Object.keys(key).map((k) => [k, data[k] !== undefined ? data[k] : key[k]]),
+              );
+            },
+            set: async (items) => {
+              Object.assign(window.chrome.storage.local._data, items);
+            },
+          },
+        },
+        permissions: {
+          contains: async () => true,
+          request: async () => true,
+          remove: async () => true,
+        },
+      };
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

@@ -19,7 +19,11 @@ import {
 } from '@/src/shared/domain/types';
 import { sendMessage } from '@/src/shared/messaging/protocol';
 import { parseWorkspaceUrl, workspaceUrlErrorKey } from '@/src/lib/url-validation';
-import { requestHostPermissions } from '@/src/shared/permissions/host-access';
+import {
+  removeNotificationPermission,
+  requestHostPermissions,
+  requestNotificationPermission,
+} from '@/src/shared/permissions/host-access';
 
 type WizardStep = 'list' | 'form';
 
@@ -31,6 +35,8 @@ export function OptionsApp() {
   const [draft, setDraft] = useState<RedmineInstance>(createDefaultInstance());
   const [statuses, setStatuses] = useState<RedmineStatus[]>([]);
   const [trackers, setTrackers] = useState<RedmineTracker[]>([]);
+  const [metadataLoading, setMetadataLoading] = useState(false);
+  const [metadataError, setMetadataError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [testSuccess, setTestSuccess] = useState(false);
   const [testError, setTestError] = useState<string | null>(null);
@@ -46,20 +52,101 @@ export function OptionsApp() {
     })();
   }, []);
 
-  const startCreate = () => {
-    setDraft(createDefaultInstance());
+  const resolveMetadataError = (error?: string): string => {
+    if (error === 'PERMISSION_DENIED') return t('options.permissionDenied');
+    if (error === 'INVALID_URL') return t('options.invalidUrl');
+    return error ?? t('options.metadataFailed');
+  };
+
+  const loadMetadata = async (
+    url: string,
+    apiKey: string,
+    options?: { seedEmptyStatusFilters?: boolean },
+  ): Promise<boolean> => {
+    setMetadataLoading(true);
+    setMetadataError(null);
+
+    try {
+      const parsed = parseWorkspaceUrl(url);
+      if (!parsed.ok) {
+        setStatuses([]);
+        setTrackers([]);
+        setMetadataError(t(workspaceUrlErrorKey(parsed.reason)));
+        return false;
+      }
+
+      const perm = await requestHostPermissions([parsed.url]);
+      if (!perm.ok) {
+        setStatuses([]);
+        setTrackers([]);
+        setMetadataError(t('options.permissionDenied'));
+        return false;
+      }
+
+      const metadata = await sendMessage('FETCH_METADATA', { url: parsed.url, apiKey });
+      if (!metadata.ok) {
+        setStatuses([]);
+        setTrackers([]);
+        setMetadataError(resolveMetadataError(metadata.error));
+        return false;
+      }
+
+      const nextStatuses = metadata.statuses ?? [];
+      const nextTrackers = metadata.trackers ?? [];
+      setStatuses(nextStatuses);
+      setTrackers(nextTrackers);
+
+      if (options?.seedEmptyStatusFilters) {
+        setDraft((prev) => {
+          if (prev.filters.statusIds.length > 0) return prev;
+          return {
+            ...prev,
+            filters: {
+              ...prev.filters,
+              statusIds: nextStatuses.filter((s) => !s.isClosed).map((s) => s.id),
+            },
+          };
+        });
+      }
+
+      return true;
+    } finally {
+      setMetadataLoading(false);
+    }
+  };
+
+  const resetFormTransientState = () => {
     setStatuses([]);
     setTrackers([]);
+    setMetadataLoading(false);
+    setMetadataError(null);
     setTestSuccess(false);
     setTestError(null);
+  };
+
+  const startCreate = () => {
+    setDraft(createDefaultInstance());
+    resetFormTransientState();
     setStep('form');
   };
 
   const startEdit = (instance: RedmineInstance) => {
-    setDraft({ ...instance, roles: instance.roles.map((r) => ({ ...r })), filters: { ...instance.filters }, notifications: { ...instance.notifications } });
-    setTestSuccess(false);
-    setTestError(null);
+    setDraft({
+      ...instance,
+      roles: instance.roles.map((r) => ({ ...r })),
+      filters: { ...instance.filters },
+      notifications: { ...instance.notifications },
+    });
+    resetFormTransientState();
     setStep('form');
+    void loadMetadata(instance.url, instance.apiKey);
+  };
+
+  const setNotificationSource = (key: 'assigned' | 'watched', enabled: boolean) => {
+    setDraft((prev) => ({
+      ...prev,
+      notifications: { ...prev.notifications, [key]: enabled },
+    }));
   };
 
   const resolveSaveError = (error?: string): string => {
@@ -90,20 +177,7 @@ export function OptionsApp() {
     const result = await sendMessage('TEST_CONNECTION', { url: parsed.url, apiKey: draft.apiKey });
     if (result.ok) {
       setTestSuccess(true);
-      const metadata = await sendMessage('FETCH_METADATA', { url: draft.url, apiKey: draft.apiKey });
-      if (metadata.ok) {
-        setStatuses(metadata.statuses ?? []);
-        setTrackers(metadata.trackers ?? []);
-        if (draft.filters.statusIds.length === 0) {
-          setDraft((prev) => ({
-            ...prev,
-            filters: {
-              ...prev.filters,
-              statusIds: (metadata.statuses ?? []).filter((s) => !s.isClosed).map((s) => s.id),
-            },
-          }));
-        }
-      }
+      await loadMetadata(parsed.url, draft.apiKey, { seedEmptyStatusFilters: true });
     } else {
       setTestError(
         result.error === 'PERMISSION_DENIED'
@@ -119,6 +193,25 @@ export function OptionsApp() {
   const toggleArrayValue = (values: number[], id: number): number[] =>
     values.includes(id) ? values.filter((v) => v !== id) : [...values, id];
 
+  const handleDesktopNotificationsChange = async (enabled: boolean) => {
+    if (enabled) {
+      const granted = await requestNotificationPermission();
+      if (!granted) {
+        setTestError(t('options.notificationPermissionDenied'));
+        setDraft((prev) => ({
+          ...prev,
+          notifications: { ...prev.notifications, enabled: false },
+        }));
+        return;
+      }
+      setTestError(null);
+    }
+    setDraft((prev) => ({
+      ...prev,
+      notifications: { ...prev.notifications, enabled },
+    }));
+  };
+
   const handleSaveInstance = async () => {
     const parsed = parseWorkspaceUrl(draft.url);
     if (!parsed.ok) {
@@ -126,7 +219,24 @@ export function OptionsApp() {
       return;
     }
 
-    const instanceToSave = { ...draft, url: parsed.url };
+    let instanceToSave = { ...draft, url: parsed.url };
+    let permissionWarning: string | null = null;
+
+    if (instanceToSave.notifications.enabled) {
+      const granted = await requestNotificationPermission();
+      if (!granted) {
+        instanceToSave = {
+          ...instanceToSave,
+          notifications: { ...instanceToSave.notifications, enabled: false },
+        };
+        setDraft((prev) => ({
+          ...prev,
+          notifications: { ...prev.notifications, enabled: false },
+        }));
+        permissionWarning = t('options.notificationPermissionDenied');
+      }
+    }
+
     const next = [...instances.filter((i) => i.id !== draft.id), instanceToSave].sort((a, b) =>
       a.name.localeCompare(b.name),
     );
@@ -145,17 +255,26 @@ export function OptionsApp() {
       setSaving(false);
       return;
     }
+
+    if (!next.some((instance) => instance.notifications.enabled)) {
+      await removeNotificationPermission();
+    }
+
     await sendMessage('INSTANCES_UPDATED');
     setInstances(next);
-    setMessage(t('options.saved'));
+    setMessage(permissionWarning ?? t('options.saved'));
     setSaving(false);
     setStep('list');
   };
 
   const handleDelete = async (id: string) => {
     const next = instances.filter((i) => i.id !== id);
-    await sendMessage('SAVE_INSTANCES', { instances: next });
+    const result = await sendMessage('SAVE_INSTANCES', { instances: next });
+    if (!result.ok) return;
     await sendMessage('INSTANCES_UPDATED');
+    if (!next.some((instance) => instance.notifications.enabled)) {
+      await removeNotificationPermission();
+    }
     setInstances(next);
   };
 
@@ -176,10 +295,31 @@ export function OptionsApp() {
     }));
   };
 
+  const roleCopy = {
+    assigned: { label: 'options.assignedTab', hint: 'options.assignedTabHint' },
+    reported: { label: 'options.reportedTab', hint: 'options.reportedTabHint' },
+    watched: { label: 'options.watchedTab', hint: 'options.watchedTabHint' },
+  } as const;
+
   const openStatuses = useMemo(() => statuses.filter((s) => !s.isClosed), [statuses]);
+  const hasMetadata = openStatuses.length > 0 || trackers.length > 0 || statuses.length > 0;
+
+  const renderMetadataStatus = () => {
+    if (metadataLoading) {
+      return <p className="text-sm text-[#787c81]">{t('options.metadataLoading')}</p>;
+    }
+    if (metadataError) {
+      return <p className="text-sm text-[#fc5c65]">{metadataError}</p>;
+    }
+    if (!hasMetadata) {
+      return <p className="text-sm text-[#787c81]">{t('options.metadataHint')}</p>;
+    }
+    return null;
+  };
 
   if (step === 'form') {
     const isEditing = instances.some((i) => i.id === draft.id);
+    const filtersMetadataStatus = renderMetadataStatus();
 
     return (
       <div className="options-shell options-shell--form">
@@ -232,10 +372,14 @@ export function OptionsApp() {
 
         <Card>
           <CardHeader><CardTitle>{t('options.roles')}</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-4">
+            <p className="text-xs text-[#787c81]">{t('options.rolesHint')}</p>
             {DEFAULT_ROLE_CONFIGS.map(({ role }) => (
-              <div key={role} className="flex items-center justify-between">
-                <span>{t(`roles.${role}`)}</span>
+              <div key={role} className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <span>{t(roleCopy[role].label)}</span>
+                  <p className="text-xs text-[#787c81]">{t(roleCopy[role].hint)}</p>
+                </div>
                 <Switch checked={roleEnabled(role)} onCheckedChange={(v) => setRoleEnabled(role, v)} />
               </div>
             ))}
@@ -243,68 +387,84 @@ export function OptionsApp() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>{t('options.statuses')} / {t('options.trackers')}</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('options.applyFilters')}</CardTitle></CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
-            <div>
-              <Label>{t('options.statuses')}</Label>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {openStatuses.map((status) => (
-                  <button
-                    key={status.id}
-                    type="button"
-                    onClick={() => setDraft((prev) => ({
-                      ...prev,
-                      filters: { ...prev.filters, statusIds: toggleArrayValue(prev.filters.statusIds, status.id) },
-                    }))}
-                  >
-                    <Badge variant={draft.filters.statusIds.includes(status.id) ? 'default' : 'outline'}>{status.name}</Badge>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <Label>{t('options.trackers')}</Label>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {trackers.map((tracker) => (
-                  <button
-                    key={tracker.id}
-                    type="button"
-                    onClick={() => setDraft((prev) => ({
-                      ...prev,
-                      filters: { ...prev.filters, trackerIds: toggleArrayValue(prev.filters.trackerIds, tracker.id) },
-                    }))}
-                  >
-                    <Badge variant={draft.filters.trackerIds.includes(tracker.id) ? 'default' : 'outline'}>{tracker.name}</Badge>
-                  </button>
-                ))}
-              </div>
-            </div>
+            {filtersMetadataStatus ? (
+              <div className="md:col-span-2">{filtersMetadataStatus}</div>
+            ) : (
+              <>
+                <div>
+                  <Label>{t('options.statuses')}</Label>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {openStatuses.map((status) => (
+                      <button
+                        key={status.id}
+                        type="button"
+                        onClick={() => setDraft((prev) => ({
+                          ...prev,
+                          filters: { ...prev.filters, statusIds: toggleArrayValue(prev.filters.statusIds, status.id) },
+                        }))}
+                      >
+                        <Badge variant={draft.filters.statusIds.includes(status.id) ? 'default' : 'outline'}>{status.name}</Badge>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Label>{t('options.trackers')}</Label>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {trackers.map((tracker) => (
+                      <button
+                        key={tracker.id}
+                        type="button"
+                        onClick={() => setDraft((prev) => ({
+                          ...prev,
+                          filters: { ...prev.filters, trackerIds: toggleArrayValue(prev.filters.trackerIds, tracker.id) },
+                        }))}
+                      >
+                        <Badge variant={draft.filters.trackerIds.includes(tracker.id) ? 'default' : 'outline'}>{tracker.name}</Badge>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader><CardTitle>{t('options.notifications')}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span>{t('options.notifications')}</span>
-              <Switch checked={draft.notifications.enabled} onCheckedChange={(v) => setDraft({ ...draft, notifications: { ...draft.notifications, enabled: v } })} />
+            <p className="text-xs text-[#787c81]">{t('options.notificationsHint')}</p>
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <span>{t('options.notifyAssigned')}</span>
+                <p className="text-xs text-[#787c81]">{t('options.notifyAssignedHint')}</p>
+              </div>
+              <Switch
+                checked={draft.notifications.assigned}
+                onCheckedChange={(v) => setNotificationSource('assigned', v)}
+              />
             </div>
-            <div className="flex flex-wrap gap-2">
-              {statuses.map((status) => (
-                <button
-                  key={status.id}
-                  type="button"
-                  onClick={() => setDraft((prev) => ({
-                    ...prev,
-                    notifications: {
-                      ...prev.notifications,
-                      statusIds: toggleArrayValue(prev.notifications.statusIds, status.id),
-                    },
-                  }))}
-                >
-                  <Badge variant={draft.notifications.statusIds.includes(status.id) ? 'default' : 'outline'}>{status.name}</Badge>
-                </button>
-              ))}
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <span>{t('options.notifyWatched')}</span>
+                <p className="text-xs text-[#787c81]">{t('options.notifyWatchedHint')}</p>
+              </div>
+              <Switch
+                checked={draft.notifications.watched}
+                onCheckedChange={(v) => setNotificationSource('watched', v)}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <span>{t('options.desktopNotifications')}</span>
+                <p className="text-xs text-[#787c81]">{t('options.desktopNotificationsHint')}</p>
+              </div>
+              <Switch
+                checked={draft.notifications.enabled}
+                onCheckedChange={(v) => void handleDesktopNotificationsChange(v)}
+              />
             </div>
             <div className="grid gap-2 md:grid-cols-2">
               <div>

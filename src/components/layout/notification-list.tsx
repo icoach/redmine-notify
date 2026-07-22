@@ -355,12 +355,23 @@ export function NotificationsFooter({ label, onClick }: { label: string; onClick
 
 const REDMINEX_URL = 'https://www.redmine-x.com/';
 
-export function PopupPromoFooter({ tagline, ctaLabel }: { tagline: string; ctaLabel: string }) {
+export function PopupPromoFooter({
+  tagline,
+  disclosure,
+  ctaLabel,
+}: {
+  tagline: string;
+  disclosure: string;
+  ctaLabel: string;
+}) {
   return (
     <footer className="popup-promo-footer">
-      <p className="popup-promo-text">
-        <strong>{tagline}</strong>
-      </p>
+      <div className="popup-promo-copy">
+        <p className="popup-promo-text">
+          <strong>{tagline}</strong>
+        </p>
+        <p className="popup-promo-disclosure">{disclosure}</p>
+      </div>
       <a
         href={REDMINEX_URL}
         target="_blank"
@@ -376,16 +387,18 @@ export function PopupPromoFooter({ tagline, ctaLabel }: { tagline: string; ctaLa
 export function PopupShell({
   children,
   promoTagline,
+  promoDisclosure,
   promoCta,
 }: {
   children: ReactNode;
   promoTagline: string;
+  promoDisclosure: string;
   promoCta: string;
 }) {
   return (
     <div className="popup-shell">
       <div className="popup-body">{children}</div>
-      <PopupPromoFooter tagline={promoTagline} ctaLabel={promoCta} />
+      <PopupPromoFooter tagline={promoTagline} disclosure={promoDisclosure} ctaLabel={promoCta} />
     </div>
   );
 }

@@ -10,7 +10,8 @@ export default defineConfig({
     name: "Redmine Notify",
     description:
       "Never miss what's going on in your Redmine. Get notified directly in your browser from multiple Redmine workspaces.",
-    permissions: ["alarms", "notifications", "storage"],
+    permissions: ["alarms", "storage"],
+    optional_permissions: ["notifications"],
     optional_host_permissions: ["https://*/*"],
     action: {
       default_title: "Redmine Notify",

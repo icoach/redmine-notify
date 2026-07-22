@@ -1,14 +1,30 @@
 import { buildIssueUrl, stripHtml, unreadKey } from '@/src/lib/utils';
 import { parseWorkspaceUrl } from '@/src/lib/url-validation';
-import { RedmineApiClient } from '@/src/shared/api/redmine-client';
+import { RedmineApiClient, RedmineApiError } from '@/src/shared/api/redmine-client';
 import {
   countTotalBadgeUnread,
   detectActivitiesForIssue,
   mergeActivityEntries,
   trimActivityForInstance,
 } from '@/src/shared/domain/activity-tracker';
+import {
+  applyFollowedUpdatedOn,
+  dropFollowedIssues,
+  filterFollowCandidates,
+  issuesLeftRole,
+  matchesIssueFilters,
+  reconcileFollowedIssues,
+  stubIssueFromFollowed,
+  type FollowedIssue,
+} from '@/src/shared/domain/followed-issues';
 import { pruneReadKeys } from '@/src/shared/domain/read-keys';
 import { computeUnreadEntries, countUnread, mergeUnreadEntries, removeUnreadForIssue } from '@/src/shared/domain/unread-tracker';
+import {
+  filterNotificationActivities,
+  getRolesToPoll,
+  isNotificationSource,
+  preferNotificationSourceRole,
+} from '@/src/shared/domain/workspace-roles';
 import type {
   ActivityEntry,
   CachedIssue,
@@ -16,7 +32,7 @@ import type {
   NormalizedIssue,
   RedmineInstance,
 } from '@/src/shared/domain/types';
-import { getMissingHostPatterns } from '@/src/shared/permissions/host-access';
+import { getMissingHostPatterns, hasNotificationPermission } from '@/src/shared/permissions/host-access';
 import { storage } from '@/src/shared/storage/repository';
 import { isPopupOpen, resetPopupSession } from '@/src/shared/storage/popup-session';
 
@@ -24,7 +40,33 @@ type DetailQueueItem = {
   issue: NormalizedIssue;
   role: IssueRole;
   previousUpdatedOn?: string;
+  forceDetail?: boolean;
 };
+
+function isInaccessibleIssueError(error: unknown): boolean {
+  return error instanceof RedmineApiError && (error.status === 403 || error.status === 404);
+}
+
+function enqueueDetail(
+  queue: Map<number, DetailQueueItem>,
+  instance: RedmineInstance,
+  item: DetailQueueItem,
+): void {
+  const existing = queue.get(item.issue.id);
+  if (!existing) {
+    queue.set(item.issue.id, item);
+    return;
+  }
+
+  const role = preferNotificationSourceRole(instance, existing.role, item.role);
+  queue.set(item.issue.id, {
+    ...existing,
+    role,
+    forceDetail: Boolean(existing.forceDetail || item.forceDetail),
+    previousUpdatedOn: existing.previousUpdatedOn ?? item.previousUpdatedOn,
+    issue: role === item.role ? item.issue : existing.issue,
+  });
+}
 
 const pollInFlight = new Map<string, Promise<{ ok: boolean; error?: string }>>();
 
@@ -69,6 +111,7 @@ export async function showActivityNotifications(
   maxCount: number,
 ): Promise<void> {
   if (!instance.notifications.enabled) return;
+  if (!(await hasNotificationPermission())) return;
 
   const lastNotifiedJournal = await storage.getLastNotifiedJournal();
   const instanceJournalNotified = lastNotifiedJournal[instance.id] ?? {};
@@ -79,12 +122,6 @@ export async function showActivityNotifications(
 
   for (const entry of activities) {
     if (shown >= maxCount) break;
-    if (
-      instance.notifications.statusIds.length > 0 &&
-      !instance.notifications.statusIds.includes(entry.statusId)
-    ) {
-      continue;
-    }
 
     if (entry.kind === 'comment') {
       const journalId = entry.journalId;
@@ -134,34 +171,57 @@ export async function collectIssueActivities(
   instance: RedmineInstance,
   queue: Map<number, DetailQueueItem>,
   watermarks: Record<string, Record<number, number>>,
-): Promise<ActivityEntry[]> {
+): Promise<{
+  activities: ActivityEntry[];
+  latestUpdatedOn: Record<number, string>;
+  inaccessibleIssueIds: number[];
+  filterMismatchedIssueIds: number[];
+}> {
   const activities: ActivityEntry[] = [];
+  const latestUpdatedOn: Record<number, string> = {};
+  const inaccessibleIssueIds: number[] = [];
+  const filterMismatchedIssueIds: number[] = [];
 
   if (!watermarks[instance.id]) watermarks[instance.id] = {};
 
   for (const item of queue.values()) {
     const lastJournalId = watermarks[instance.id][item.issue.id] ?? 0;
     const bootstrap = item.previousUpdatedOn === undefined;
-    const needsDetail = bootstrap || item.previousUpdatedOn !== item.issue.updatedOn;
+    const needsDetail =
+      item.forceDetail || bootstrap || item.previousUpdatedOn !== item.issue.updatedOn;
 
     if (!needsDetail) continue;
 
-    const detail = await client.fetchIssueDetail(item.issue.id);
-    const { activities: detected, nextJournalId } = detectActivitiesForIssue({
-      instanceId: instance.id,
-      role: item.role,
-      issue: detail,
-      previousUpdatedOn: item.previousUpdatedOn,
-      journals: detail.journals,
-      lastJournalId,
-      bootstrap,
-    });
+    try {
+      const detail = await client.fetchIssueDetail(item.issue.id);
+      const { activities: detected, nextJournalId } = detectActivitiesForIssue({
+        instanceId: instance.id,
+        role: item.role,
+        issue: detail,
+        previousUpdatedOn: item.previousUpdatedOn,
+        journals: detail.journals,
+        lastJournalId,
+        bootstrap,
+      });
 
-    watermarks[instance.id][item.issue.id] = nextJournalId;
-    activities.push(...detected);
+      watermarks[instance.id][item.issue.id] = nextJournalId;
+      latestUpdatedOn[item.issue.id] = detail.updatedOn;
+      activities.push(...detected);
+
+      if (item.forceDetail && !matchesIssueFilters(detail, instance.filters)) {
+        filterMismatchedIssueIds.push(item.issue.id);
+      }
+    } catch (error) {
+      if (isInaccessibleIssueError(error)) {
+        inaccessibleIssueIds.push(item.issue.id);
+        continue;
+      }
+      // Transient network/timeout errors: skip this issue for the cycle.
+      continue;
+    }
   }
 
-  return activities;
+  return { activities, latestUpdatedOn, inaccessibleIssueIds, filterMismatchedIssueIds };
 }
 
 async function pollInstanceInternal(instance: RedmineInstance): Promise<{ ok: boolean; error?: string }> {
@@ -183,23 +243,47 @@ async function pollInstanceInternal(instance: RedmineInstance): Promise<{ ok: bo
   const readKeys = new Set(await storage.getReadKeys());
   let unread = await storage.getUnread();
   const detailQueue = new Map<number, DetailQueueItem>();
+  const followedByInstance = await storage.getFollowedIssues();
+  let followed: FollowedIssue[] = followedByInstance[instance.id] ?? [];
 
   try {
-    for (const roleConfig of instance.roles) {
-      if (!roleConfig.enabled) continue;
-      const role = roleConfig.role;
+    const rolesToPoll = getRolesToPoll(instance);
+    for (const role of rolesToPoll) {
       const previousCached = await storage.getCachedIssues(instance.id, role);
       const previousById = new Map(previousCached.map((item) => [item.issue.id, item.issue]));
       const issues = await client.fetchIssues(role, instance.filters);
       const fetchedAt = new Date().toISOString();
+      const currentIds = new Set(issues.map((issue) => issue.id));
+
+      if (isNotificationSource(instance, role)) {
+        followed = reconcileFollowedIssues({
+          existing: followed,
+          role,
+          leftIssues: filterFollowCandidates(
+            issuesLeftRole(previousCached, currentIds),
+            instance.filters,
+          ),
+          currentIds,
+          nowIso: fetchedAt,
+        });
+      } else {
+        followed = followed.filter((entry) => entry.role !== role);
+      }
 
       for (const issue of issues) {
         const previousUpdatedOn = previousById.get(issue.id)?.updatedOn;
         if (previousUpdatedOn === undefined || previousUpdatedOn !== issue.updatedOn) {
-          if (!detailQueue.has(issue.id)) {
-            detailQueue.set(issue.id, { issue, role, previousUpdatedOn });
-          }
+          enqueueDetail(detailQueue, instance, { issue, role, previousUpdatedOn });
         }
+      }
+
+      for (const entry of followed.filter((item) => item.role === role)) {
+        enqueueDetail(detailQueue, instance, {
+          issue: stubIssueFromFollowed(entry),
+          role,
+          previousUpdatedOn: entry.previousUpdatedOn,
+          forceDetail: true,
+        });
       }
 
       const cached: CachedIssue[] = issues.map((issue) => ({
@@ -217,17 +301,37 @@ async function pollInstanceInternal(instance: RedmineInstance): Promise<{ ok: bo
       );
     }
 
-    const watermarks = await storage.getJournalWatermarks();
-    const newActivities = await collectIssueActivities(
-      client,
-      instance,
-      detailQueue,
-      watermarks,
+    const pollRoleSet = new Set(rolesToPoll);
+    followed = followed.filter(
+      (entry) => pollRoleSet.has(entry.role) && isNotificationSource(instance, entry.role),
     );
+
+    const watermarks = await storage.getJournalWatermarks();
+    const {
+      activities: detectedActivities,
+      latestUpdatedOn,
+      inaccessibleIssueIds,
+      filterMismatchedIssueIds,
+    } = await collectIssueActivities(client, instance, detailQueue, watermarks);
     await storage.saveJournalWatermarks(watermarks);
+
+    const newActivities = filterNotificationActivities(instance, detectedActivities);
+
+    followed = applyFollowedUpdatedOn(followed, latestUpdatedOn);
+    followed = dropFollowedIssues(followed, [...inaccessibleIssueIds, ...filterMismatchedIssueIds]);
+    followedByInstance[instance.id] = followed;
+    await storage.saveFollowedIssues(followedByInstance);
 
     let activity = mergeActivityEntries(await storage.getActivity(), newActivities);
     activity = trimActivityForInstance(activity, instance.id);
+    // Keep stored activity aligned with current notification sources.
+    activity = [
+      ...activity.filter((entry) => entry.instanceId !== instance.id),
+      ...filterNotificationActivities(
+        instance,
+        activity.filter((entry) => entry.instanceId === instance.id),
+      ),
+    ];
     await storage.saveActivity(activity);
 
     await storage.saveUnread(unread);
@@ -369,6 +473,3 @@ export async function bootstrapBackground(): Promise<void> {
   await refreshBadge();
   await pollAllInstances();
 }
-
-// Backward-compatible alias used by markRead/markActivityRead callers during transition
-export const updateBadge = refreshBadge;

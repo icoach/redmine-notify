@@ -32,3 +32,18 @@ export async function requestHostPermissions(
 
   return { ok: true };
 }
+
+export async function hasNotificationPermission(): Promise<boolean> {
+  return chrome.permissions.contains({ permissions: ['notifications'] });
+}
+
+export async function requestNotificationPermission(): Promise<boolean> {
+  if (await hasNotificationPermission()) return true;
+  return chrome.permissions.request({ permissions: ['notifications'] });
+}
+
+export async function removeNotificationPermission(): Promise<void> {
+  if (await hasNotificationPermission()) {
+    await chrome.permissions.remove({ permissions: ['notifications'] });
+  }
+}

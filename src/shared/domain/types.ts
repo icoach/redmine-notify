@@ -26,7 +26,8 @@ export interface RedmineInstance {
   };
   notifications: {
     enabled: boolean;
-    statusIds: number[];
+    assigned: boolean;
+    watched: boolean;
   };
 }
 
@@ -140,6 +141,12 @@ export const DEFAULT_ROLE_CONFIGS: RoleConfig[] = [
   { role: 'watched', enabled: false },
 ];
 
+export const DEFAULT_NOTIFICATION_SOURCES = {
+  enabled: true,
+  assigned: true,
+  watched: false,
+} as const;
+
 export function createDefaultInstance(partial?: Partial<RedmineInstance>): RedmineInstance {
   return {
     id: crypto.randomUUID(),
@@ -154,10 +161,7 @@ export function createDefaultInstance(partial?: Partial<RedmineInstance>): Redmi
       trackerIds: [],
       limit: 50,
     },
-    notifications: {
-      enabled: true,
-      statusIds: [],
-    },
+    notifications: { ...DEFAULT_NOTIFICATION_SOURCES },
     ...partial,
   };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sanitizeGlobalSettings, sanitizeInstance } from '@/src/shared/domain/settings-validation';
-import { createDefaultInstance } from '@/src/shared/domain/types';
+import { createDefaultInstance, type RedmineInstance } from '@/src/shared/domain/types';
 
 describe('settings-validation', () => {
   it('clamps global notification limits', () => {
@@ -17,5 +17,23 @@ describe('settings-validation', () => {
     expect(instance.pollIntervalMin).toBe(1);
     expect(instance.filters.limit).toBe(100);
     expect(instance.filters.statusIds).toEqual([1]);
+  });
+
+  it('migrates legacy notification sources from roles', () => {
+    const raw = createDefaultInstance({
+      roles: [
+        { role: 'assigned', enabled: true },
+        { role: 'reported', enabled: true },
+        { role: 'watched', enabled: true },
+      ],
+    });
+    const legacy = {
+      ...raw,
+      notifications: { enabled: true },
+    } as unknown as RedmineInstance;
+
+    const instance = sanitizeInstance(legacy);
+    expect(instance.notifications.assigned).toBe(true);
+    expect(instance.notifications.watched).toBe(true);
   });
 });

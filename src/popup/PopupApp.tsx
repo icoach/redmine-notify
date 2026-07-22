@@ -231,7 +231,11 @@ export function PopupApp() {
 
   if (loading) {
     return (
-      <PopupShell promoTagline={t('app.promoTagline')} promoCta={t('app.promoCta')}>
+      <PopupShell
+        promoTagline={t('app.promoTagline')}
+        promoDisclosure={t('app.promoDisclosure')}
+        promoCta={t('app.promoCta')}
+      >
         <NotificationsHeader
           workspaceName="…"
           workspaces={[]}
@@ -253,7 +257,11 @@ export function PopupApp() {
 
   if (!state || state.instances.length === 0) {
     return (
-      <PopupShell promoTagline={t('app.promoTagline')} promoCta={t('app.promoCta')}>
+      <PopupShell
+        promoTagline={t('app.promoTagline')}
+        promoDisclosure={t('app.promoDisclosure')}
+        promoCta={t('app.promoCta')}
+      >
         <NotificationsHeader
           workspaceName="—"
           workspaces={[]}
@@ -272,7 +280,11 @@ export function PopupApp() {
   }
 
   return (
-    <PopupShell promoTagline={t('app.promoTagline')} promoCta={t('app.promoCta')}>
+    <PopupShell
+      promoTagline={t('app.promoTagline')}
+      promoDisclosure={t('app.promoDisclosure')}
+      promoCta={t('app.promoCta')}
+    >
       <NotificationsHeader
         workspaceName={activeInstance?.name ?? '—'}
         workspaces={state.instances.map((i) => ({ id: i.id, name: i.name }))}

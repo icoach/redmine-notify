@@ -14,7 +14,7 @@ Chrome extension — multi-workspace Redmine notification center and task inbox.
 - Popup inbox with search, sort, and workspace switcher
 - Options wizard with live connection test
 - Czech and English UI
-- Optional host permissions — network access is requested per workspace you add
+- Optional permissions — host access is requested per workspace; desktop notifications are requested only when enabled
 
 ## Development
 
@@ -53,19 +53,6 @@ See [PRIVACY.md](./PRIVACY.md) for the privacy policy. Host this file publicly a
 ## License
 
 [MIT](./LICENSE)
-
-## Chrome Web Store checklist
-
-- [ ] `pnpm zip` production build
-- [ ] Privacy policy URL (host `PRIVACY.md` on GitHub Pages or your site)
-- [ ] Screenshots (1280×800): popup, options, desktop notification
-- [ ] Permission justifications in listing description
-- [ ] Support contact email
-- [ ] Short description: *Redmine task notifications and inbox for self-hosted instances*
-
-### Suggested permission justification
-
-> Redmine Notify connects only to Redmine servers you configure. Host access is optional and requested when you save a workspace. Data stays on your device; there is no developer backend.
 
 ## Architecture
 

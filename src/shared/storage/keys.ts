@@ -6,6 +6,7 @@ export const STORAGE_KEYS = {
   lastNotified: 'lastNotified',
   lastNotifiedJournal: 'lastNotifiedJournal',
   journalWatermarks: 'journalWatermarks',
+  followedIssues: 'followedIssues',
   activity: 'activity',
   pollStates: 'pollStates',
   ui: 'ui',
@@ -14,8 +15,4 @@ export const STORAGE_KEYS = {
 
 export function cacheKey(instanceId: string, role: string): string {
   return `${instanceId}:${role}`;
-}
-
-export function lastNotifiedKey(instanceId: string): string {
-  return instanceId;
 }

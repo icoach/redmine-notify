@@ -1,10 +1,21 @@
-import type { GlobalSettings, RedmineInstance } from './types';
-import { DEFAULT_GLOBAL_SETTINGS } from './types';
+import type { GlobalSettings, IssueRole, RedmineInstance, RoleConfig } from './types';
+import { DEFAULT_GLOBAL_SETTINGS, DEFAULT_NOTIFICATION_SOURCES, DEFAULT_ROLE_CONFIGS } from './types';
 
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+function roleEnabled(roles: RoleConfig[] | undefined, role: IssueRole): boolean | undefined {
+  return roles?.find((entry) => entry.role === role)?.enabled;
+}
+
+function sanitizeRoles(roles: RoleConfig[] | undefined): RoleConfig[] {
+  return DEFAULT_ROLE_CONFIGS.map((defaults) => ({
+    role: defaults.role,
+    enabled: roleEnabled(roles, defaults.role) ?? defaults.enabled,
+  }));
 }
 
 export function sanitizeGlobalSettings(settings: GlobalSettings): GlobalSettings {
@@ -20,18 +31,30 @@ export function sanitizeGlobalSettings(settings: GlobalSettings): GlobalSettings
 }
 
 export function sanitizeInstance(instance: RedmineInstance): RedmineInstance {
+  const roles = sanitizeRoles(instance.roles);
+  const legacyAssigned = roleEnabled(instance.roles, 'assigned');
+  const legacyWatched = roleEnabled(instance.roles, 'watched');
+
   return {
     ...instance,
     pollIntervalMin: clampInt(instance.pollIntervalMin, 1, 60, 5),
+    roles,
     filters: {
       ...instance.filters,
       limit: clampInt(instance.filters.limit, 10, 100, 50),
-      statusIds: instance.filters.statusIds.filter((id) => Number.isFinite(id)),
-      trackerIds: instance.filters.trackerIds.filter((id) => Number.isFinite(id)),
+      statusIds: (instance.filters?.statusIds ?? []).filter((id) => Number.isFinite(id)),
+      trackerIds: (instance.filters?.trackerIds ?? []).filter((id) => Number.isFinite(id)),
     },
     notifications: {
-      ...instance.notifications,
-      statusIds: instance.notifications.statusIds.filter((id) => Number.isFinite(id)),
+      enabled: instance.notifications?.enabled ?? DEFAULT_NOTIFICATION_SOURCES.enabled,
+      assigned:
+        instance.notifications?.assigned ??
+        legacyAssigned ??
+        DEFAULT_NOTIFICATION_SOURCES.assigned,
+      watched:
+        instance.notifications?.watched ??
+        legacyWatched ??
+        DEFAULT_NOTIFICATION_SOURCES.watched,
     },
   };
 }

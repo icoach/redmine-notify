@@ -35,14 +35,6 @@ export function removeUnreadForIssue(
   return unread.filter((e) => !(e.instanceId === instanceId && e.issueId === issueId));
 }
 
-export function removeUnreadForRole(
-  unread: UnreadEntry[],
-  instanceId: string,
-  role: IssueRole,
-): UnreadEntry[] {
-  return unread.filter((e) => !(e.instanceId === instanceId && e.role === role));
-}
-
 export function countUnread(unread: UnreadEntry[], instanceId?: string): number {
   if (!instanceId) return unread.length;
   return unread.filter((e) => e.instanceId === instanceId).length;

@@ -1,3 +1,5 @@
+import type { FollowedIssue } from '../domain/followed-issues';
+import { sanitizeInstances } from '../domain/settings-validation';
 import type {
   ActivityEntry,
   AppState,
@@ -31,11 +33,12 @@ async function set<T>(key: string, value: T): Promise<void> {
 
 export class StorageRepository {
   async getInstances(): Promise<RedmineInstance[]> {
-    return get(STORAGE_KEYS.instances, [] as RedmineInstance[]);
+    const instances = await get(STORAGE_KEYS.instances, [] as RedmineInstance[]);
+    return sanitizeInstances(instances);
   }
 
   async saveInstances(instances: RedmineInstance[]): Promise<void> {
-    await set(STORAGE_KEYS.instances, instances);
+    await set(STORAGE_KEYS.instances, sanitizeInstances(instances));
   }
 
   async getInstance(id: string): Promise<RedmineInstance | undefined> {
@@ -111,6 +114,14 @@ export class StorageRepository {
     await set(STORAGE_KEYS.journalWatermarks, value);
   }
 
+  async getFollowedIssues(): Promise<Record<string, FollowedIssue[]>> {
+    return get(STORAGE_KEYS.followedIssues, {} as Record<string, FollowedIssue[]>);
+  }
+
+  async saveFollowedIssues(value: Record<string, FollowedIssue[]>): Promise<void> {
+    await set(STORAGE_KEYS.followedIssues, value);
+  }
+
   async getActivity(): Promise<ActivityEntry[]> {
     return get(STORAGE_KEYS.activity, [] as ActivityEntry[]);
   }
@@ -148,17 +159,27 @@ export class StorageRepository {
   }
 
   async removeInstanceData(instanceId: string): Promise<void> {
-    const [cache, unread, activity, readKeys, lastNotified, lastNotifiedJournal, journalWatermarks, pollStates] =
-      await Promise.all([
-        this.getCache(),
-        this.getUnread(),
-        this.getActivity(),
-        this.getReadKeys(),
-        this.getLastNotified(),
-        this.getLastNotifiedJournal(),
-        this.getJournalWatermarks(),
-        this.getPollStates(),
-      ]);
+    const [
+      cache,
+      unread,
+      activity,
+      readKeys,
+      lastNotified,
+      lastNotifiedJournal,
+      journalWatermarks,
+      followedIssues,
+      pollStates,
+    ] = await Promise.all([
+      this.getCache(),
+      this.getUnread(),
+      this.getActivity(),
+      this.getReadKeys(),
+      this.getLastNotified(),
+      this.getLastNotifiedJournal(),
+      this.getJournalWatermarks(),
+      this.getFollowedIssues(),
+      this.getPollStates(),
+    ]);
 
     for (const role of ALL_ROLES) {
       delete cache[cacheKey(instanceId, role)];
@@ -167,6 +188,7 @@ export class StorageRepository {
     delete lastNotified[instanceId];
     delete lastNotifiedJournal[instanceId];
     delete journalWatermarks[instanceId];
+    delete followedIssues[instanceId];
     delete pollStates[instanceId];
 
     const prefix = `${instanceId}:`;
@@ -187,6 +209,7 @@ export class StorageRepository {
       set(STORAGE_KEYS.lastNotified, lastNotified),
       set(STORAGE_KEYS.lastNotifiedJournal, lastNotifiedJournal),
       set(STORAGE_KEYS.journalWatermarks, journalWatermarks),
+      set(STORAGE_KEYS.followedIssues, followedIssues),
       set(STORAGE_KEYS.pollStates, pollStates),
     ]);
   }

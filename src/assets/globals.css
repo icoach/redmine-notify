@@ -776,6 +776,10 @@ html.popup-page #root {
   padding: 0.4375rem 0.875rem;
 }
 
+.popup-promo-copy {
+  min-width: 0;
+}
+
 .popup-promo-text {
   min-width: 0;
   margin: 0;
@@ -787,6 +791,13 @@ html.popup-page #root {
 
 .popup-promo-text strong {
   font-weight: 700;
+}
+
+.popup-promo-disclosure {
+  margin: 0.0625rem 0 0;
+  font-size: 0.625rem;
+  line-height: 1.2;
+  color: rgb(255 255 255 / 70%);
 }
 
 .popup-promo-btn {
