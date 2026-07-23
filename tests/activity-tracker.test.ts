@@ -85,4 +85,51 @@ describe('activity-tracker', () => {
     expect(result.activities[0].kind).toBe('update');
     expect(result.activities[0].userName).toBe('Eva');
   });
+
+  it('detects new comments on re-entry when journal watermark exists', () => {
+    const result = detectActivitiesForIssue({
+      instanceId: 'inst',
+      role: 'watched',
+      issue: issue('2026-07-22T17:21:00Z'),
+      journals: [
+        {
+          id: 12,
+          user: { id: 1, name: 'Michal' },
+          createdOn: '2026-07-22T17:21:00Z',
+          notes: 'Tak máme další kolo.',
+          details: [],
+        },
+      ],
+      lastJournalId: 11,
+      bootstrap: true,
+    });
+
+    expect(result.activities).toHaveLength(1);
+    expect(result.activities[0].kind).toBe('comment');
+    expect(result.activities[0].message).toBe('Tak máme další kolo.');
+    expect(result.nextJournalId).toBe(12);
+  });
+
+  it('detects update on re-entry without role cache when watermark exists', () => {
+    const result = detectActivitiesForIssue({
+      instanceId: 'inst',
+      role: 'assigned',
+      issue: issue('2026-07-22T17:21:00Z'),
+      journals: [
+        {
+          id: 12,
+          user: { id: 1, name: 'Michal' },
+          createdOn: '2026-07-22T17:21:00Z',
+          notes: '',
+          details: [{ property: 'attr', name: 'assigned_to_id', oldValue: '1', newValue: '2' }],
+        },
+      ],
+      lastJournalId: 11,
+      bootstrap: true,
+    });
+
+    expect(result.activities).toHaveLength(1);
+    expect(result.activities[0].kind).toBe('update');
+    expect(result.activities[0].userName).toBe('Michal');
+  });
 });

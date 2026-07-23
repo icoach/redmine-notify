@@ -32,6 +32,16 @@ export function filterFollowCandidates(
   return leftIssues.filter((item) => matchesIssueFilters(item.issue, filters));
 }
 
+/** Watched issues stay followed across status/tracker filter drops; assigned keeps filter guard. */
+export function leftIssuesToFollow(
+  role: IssueRole,
+  leftIssues: CachedIssue[],
+  filters: IssueListFilters,
+): CachedIssue[] {
+  if (role === 'watched') return leftIssues;
+  return filterFollowCandidates(leftIssues, filters);
+}
+
 export function reconcileFollowedIssues(options: {
   existing: FollowedIssue[];
   role: IssueRole;

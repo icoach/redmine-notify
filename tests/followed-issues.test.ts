@@ -4,6 +4,7 @@ import {
   applyFollowedUpdatedOn,
   dropFollowedIssues,
   filterFollowCandidates,
+  leftIssuesToFollow,
   issuesLeftRole,
   matchesIssueFilters,
   reconcileFollowedIssues,
@@ -134,6 +135,20 @@ describe('followed-issues', () => {
     const candidates = filterFollowCandidates(left, { statusIds: [1], trackerIds: [] });
     expect(candidates.map((item) => item.issue.id)).toEqual([11]);
     expect(matchesIssueFilters(left[0].issue, { statusIds: [1], trackerIds: [] })).toBe(false);
+  });
+
+  it('follows watched issues even when they drop due to status filters', () => {
+    const left = [
+      { ...cached(10, '2026-07-22T08:00:00Z', { status: { id: 2, name: 'Closed' } }), role: 'watched' as const },
+    ];
+    const candidates = leftIssuesToFollow('watched', left, { statusIds: [1], trackerIds: [] });
+    expect(candidates.map((item) => item.issue.id)).toEqual([10]);
+  });
+
+  it('still filters assigned follow candidates by status', () => {
+    const left = [cached(10, '2026-07-22T08:00:00Z', { status: { id: 2, name: 'Closed' } })];
+    const candidates = leftIssuesToFollow('assigned', left, { statusIds: [1], trackerIds: [] });
+    expect(candidates).toEqual([]);
   });
 
   it('drops inaccessible or filter-mismatched followed issues', () => {

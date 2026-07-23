@@ -10,7 +10,7 @@ import {
 import {
   applyFollowedUpdatedOn,
   dropFollowedIssues,
-  filterFollowCandidates,
+  leftIssuesToFollow,
   issuesLeftRole,
   matchesIssueFilters,
   reconcileFollowedIssues,
@@ -208,7 +208,11 @@ export async function collectIssueActivities(
       latestUpdatedOn[item.issue.id] = detail.updatedOn;
       activities.push(...detected);
 
-      if (item.forceDetail && !matchesIssueFilters(detail, instance.filters)) {
+      if (
+        item.forceDetail &&
+        item.role !== 'watched' &&
+        !matchesIssueFilters(detail, instance.filters)
+      ) {
         filterMismatchedIssueIds.push(item.issue.id);
       }
     } catch (error) {
@@ -259,7 +263,8 @@ async function pollInstanceInternal(instance: RedmineInstance): Promise<{ ok: bo
         followed = reconcileFollowedIssues({
           existing: followed,
           role,
-          leftIssues: filterFollowCandidates(
+          leftIssues: leftIssuesToFollow(
+            role,
             issuesLeftRole(previousCached, currentIds),
             instance.filters,
           ),

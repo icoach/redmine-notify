@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.4] - 2026-07-23
+
+### Fixed
+- Watched issues stay tracked when they temporarily leave the poll list due to status filters (e.g. closed → reopened), so comments are no longer missed
+- Activity is detected when a previously seen issue re-enters Assigned or Watched after a cache gap, instead of silently bootstrapping the journal watermark
+- Watched followed issues are no longer dropped from tracking when their current status falls outside workspace filters
+
+## [0.1.3] - 2026-07-22
+
+### Added
+- Separate controls for popup task tabs and notification sources (Assigned / Watched)
+- Tracking of issues that leave Assigned or Watched lists so later comments still notify
+- Optional `notifications` permission — requested only when desktop alerts are enabled
+- Clearer settings copy for roles, filters, and desktop notifications (EN/CS)
+- Options UI harness for local manual testing
+
+### Changed
+- Desktop notifications and Activity feed follow notification sources, independent of visible tabs
+- Privacy policy updated for optional permissions and RedmineX partnership disclosure
+- Role tab label “Assigned” clarified as “My tasks”
+
+### Fixed
+- Host / notification permission errors surface clearer messages in settings
+- Notification permission is dropped when all workspace desktop alerts are disabled
+
+## [0.1.2] - 2026-07-08
+
+### Changed
+- Chrome Web Store package refresh (privacy wording and listing assets)
+
+## [0.1.1] - 2026-07-03
+
+### Added
+- MIT license, package metadata, and store screenshots for open-source publish
+- HTTPS-only workspace URLs with tighter host permission handling
+
+### Changed
+- Popup “My tasks” inbox UX and RedmineX collaboration wording in docs
+
+### Fixed
+- Comment activity detection and display in the notifications list
+
+## [0.1.0] - 2026-07-01
+
+### Added
+- Initial release: multi-workspace Redmine inbox, polling, badge, and desktop notifications
+- Role views (Assigned, Reported, Watched), search/sort, Czech and English UI
+- Options wizard with live connection test

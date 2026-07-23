@@ -106,7 +106,8 @@ export function detectActivitiesForIssue(options: {
   const { instanceId, role, issue, previousUpdatedOn, journals, lastJournalId, bootstrap } = options;
   const maxJournalId = journals.reduce((max, journal) => Math.max(max, journal.id), lastJournalId);
 
-  if (bootstrap || previousUpdatedOn === undefined) {
+  // First-ever encounter: watermark only, no history flood.
+  if (bootstrap && lastJournalId === 0) {
     return { activities: [], nextJournalId: maxJournalId };
   }
 
@@ -120,7 +121,8 @@ export function detectActivitiesForIssue(options: {
     activities.push(buildCommentActivity(instanceId, role, issue, journal));
   }
 
-  if (previousUpdatedOn !== issue.updatedOn && !hadComment) {
+  const issueChanged = previousUpdatedOn === undefined || previousUpdatedOn !== issue.updatedOn;
+  if (issueChanged && !hadComment) {
     const updateJournal = newJournals.reduce<JournalEntry | undefined>(
       (latest, journal) => (!latest || journal.id > latest.id ? journal : latest),
       undefined,
