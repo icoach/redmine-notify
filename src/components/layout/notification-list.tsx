@@ -349,7 +349,7 @@ export function NotificationsFooter({ label, onClick }: { label: string; onClick
     <footer className="popup-footer">
       <button type="button" className="popup-footer-link" onClick={onClick}>
         {label}
-        <ChevronRight className="h-4 w-4" />
+        <ChevronRight className="h-3 w-3" />
       </button>
     </footer>
   );

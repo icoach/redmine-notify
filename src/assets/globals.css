@@ -757,7 +757,7 @@ html.popup-page #root {
   flex-shrink: 0;
   border-top: 1px solid #edeff0;
   background: #fff;
-  padding: 0.875rem 1rem;
+  padding: 0.3125rem 0.75rem;
 }
 
 .popup-footer-link {
@@ -765,11 +765,12 @@ html.popup-page #root {
   width: 100%;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
+  gap: 0.125rem;
   border: 0;
   background: transparent;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 500;
+  line-height: 1.2;
   color: #333;
   cursor: pointer;
 }

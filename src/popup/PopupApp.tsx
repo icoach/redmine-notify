@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { formatDistanceToNow } from 'date-fns';
-import { enUS } from 'date-fns/locale';
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { formatDistanceToNow } from "date-fns";
+import { enUS } from "date-fns/locale";
 import {
   ActivityRow,
   NotificationsFooter,
@@ -11,20 +11,29 @@ import {
   RoleFilterBar,
   TaskListHeader,
   TaskRow,
-} from '@/src/components/layout/notification-list';
-import { Button } from '@/src/components/ui/button';
-import { Skeleton } from '@/src/components/ui/card';
+} from "@/src/components/layout/notification-list";
+import { Button } from "@/src/components/ui/button";
+import { Skeleton } from "@/src/components/ui/card";
 import {
   countUnreadActivities,
   filterActivitiesForWorkspace,
-} from '@/src/shared/domain/activity-tracker';
-import { orderIssuesByIds, sortIssues } from '@/src/shared/domain/unread-tracker';
-import type { ActivityEntry, AppState, IssueRole, NormalizedIssue, PopupTab } from '@/src/shared/domain/types';
-import { sendMessage } from '@/src/shared/messaging/protocol';
-import { stripHtml } from '@/src/lib/utils';
+} from "@/src/shared/domain/activity-tracker";
+import {
+  orderIssuesByIds,
+  sortIssues,
+} from "@/src/shared/domain/unread-tracker";
+import type {
+  ActivityEntry,
+  AppState,
+  IssueRole,
+  NormalizedIssue,
+  PopupTab,
+} from "@/src/shared/domain/types";
+import { sendMessage } from "@/src/shared/messaging/protocol";
+import { stripHtml } from "@/src/lib/utils";
 
-const COMPACT_LIMIT = 8;
-const TASK_SORT_ORDER = 'created' as const;
+const COMPACT_LIMIT = 30;
+const TASK_SORT_ORDER = "created" as const;
 
 export function PopupApp() {
   const { t } = useTranslation();
@@ -32,23 +41,23 @@ export function PopupApp() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
   const activityOrderRef = useRef<string[]>([]);
-  const activityFingerprintRef = useRef('');
+  const activityFingerprintRef = useRef("");
   const taskOrderRef = useRef<number[]>([]);
-  const taskFingerprintRef = useRef('');
+  const taskFingerprintRef = useRef("");
 
   const loadState = async () => {
-    const next = await sendMessage('GET_STATE');
+    const next = await sendMessage("GET_STATE");
     setState(next);
     if (!next.ui.activeInstanceId && next.instances[0]) {
-      await sendMessage('SAVE_UI', { activeInstanceId: next.instances[0].id });
+      await sendMessage("SAVE_UI", { activeInstanceId: next.instances[0].id });
       next.ui.activeInstanceId = next.instances[0].id;
     }
     if (!next.ui.activeTab) {
-      await sendMessage('SAVE_UI', { activeTab: 'activity' });
-      next.ui.activeTab = 'activity';
+      await sendMessage("SAVE_UI", { activeTab: "activity" });
+      next.ui.activeTab = "activity";
     }
     return next;
   };
@@ -58,13 +67,14 @@ export function PopupApp() {
       try {
         const current = await loadState();
         if (current.instances.length > 0) {
-          const instanceId = current.ui.activeInstanceId ?? current.instances[0].id;
-          const result = await sendMessage('REFRESH_INSTANCE', { instanceId });
+          const instanceId =
+            current.ui.activeInstanceId ?? current.instances[0].id;
+          const result = await sendMessage("REFRESH_INSTANCE", { instanceId });
           if (!result.ok && result.error) setError(result.error);
           await loadState();
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Failed to load');
+        setError(e instanceof Error ? e.message : "Failed to load");
       } finally {
         setLoading(false);
       }
@@ -73,21 +83,29 @@ export function PopupApp() {
 
   const activeInstance = useMemo(() => {
     if (!state) return undefined;
-    return state.instances.find((i) => i.id === state.ui.activeInstanceId) ?? state.instances[0];
+    return (
+      state.instances.find((i) => i.id === state.ui.activeInstanceId) ??
+      state.instances[0]
+    );
   }, [state]);
 
-  const activeTab = state?.ui.activeTab ?? 'activity';
-  const readSet = useMemo(() => new Set(state?.readKeys ?? []), [state?.readKeys]);
+  const activeTab = state?.ui.activeTab ?? "activity";
+  const readSet = useMemo(
+    () => new Set(state?.readKeys ?? []),
+    [state?.readKeys],
+  );
 
   const enabledRoles = useMemo(() => {
     if (!activeInstance) return [] as IssueRole[];
-    return activeInstance.roles.filter((role) => role.enabled).map((role) => role.role);
+    return activeInstance.roles
+      .filter((role) => role.enabled)
+      .map((role) => role.role);
   }, [activeInstance]);
 
   const activeRole = useMemo(() => {
-    const preferred = state?.ui.activeRole ?? 'assigned';
+    const preferred = state?.ui.activeRole ?? "assigned";
     if (enabledRoles.includes(preferred)) return preferred;
-    return enabledRoles[0] ?? 'assigned';
+    return enabledRoles[0] ?? "assigned";
   }, [state?.ui.activeRole, enabledRoles]);
 
   const workspaceActivity = useMemo(() => {
@@ -96,8 +114,8 @@ export function PopupApp() {
   }, [state, activeInstance]);
 
   const activityFingerprint = useMemo(() => {
-    if (!activeInstance) return '';
-    return `${activeInstance.id}:${workspaceActivity.map((entry) => entry.key).join('|')}`;
+    if (!activeInstance) return "";
+    return `${activeInstance.id}:${workspaceActivity.map((entry) => entry.key).join("|")}`;
   }, [activeInstance, workspaceActivity]);
 
   const activities = useMemo(() => {
@@ -123,9 +141,9 @@ export function PopupApp() {
   }, [workspaceActivity, activityFingerprint, search]);
 
   const taskFingerprint = useMemo(() => {
-    if (!state || !activeInstance) return '';
+    if (!state || !activeInstance) return "";
     const cached = state.cache[`${activeInstance.id}:${activeRole}`] ?? [];
-    return `${activeInstance.id}:${activeRole}:tasks:${cached.map((c) => `${c.issue.id}:${c.issue.updatedOn}`).join('|')}`;
+    return `${activeInstance.id}:${activeRole}:tasks:${cached.map((c) => `${c.issue.id}:${c.issue.updatedOn}`).join("|")}`;
   }, [state, activeInstance, activeRole]);
 
   const tasks = useMemo(() => {
@@ -135,7 +153,12 @@ export function PopupApp() {
 
     if (taskFingerprint !== taskFingerprintRef.current) {
       taskFingerprintRef.current = taskFingerprint;
-      taskOrderRef.current = sortIssues(normalized, new Set(), activeInstance.id, TASK_SORT_ORDER).map((i) => i.id);
+      taskOrderRef.current = sortIssues(
+        normalized,
+        new Set(),
+        activeInstance.id,
+        TASK_SORT_ORDER,
+      ).map((i) => i.id);
     }
 
     const ordered = orderIssuesByIds(normalized, taskOrderRef.current);
@@ -153,13 +176,18 @@ export function PopupApp() {
   const roleCounts = useMemo(() => {
     if (!state || !activeInstance) return {} as Record<string, number>;
     return Object.fromEntries(
-      enabledRoles.map((role) => [role, (state.cache[`${activeInstance.id}:${role}`] ?? []).length]),
+      enabledRoles.map((role) => [
+        role,
+        (state.cache[`${activeInstance.id}:${role}`] ?? []).length,
+      ]),
     );
   }, [state, activeInstance, enabledRoles]);
 
-  const visibleActivities = expanded ? activities : activities.slice(0, COMPACT_LIMIT);
+  const visibleActivities = expanded
+    ? activities
+    : activities.slice(0, COMPACT_LIMIT);
   const visibleTasks = expanded ? tasks : tasks.slice(0, COMPACT_LIMIT);
-  const listCount = activeTab === 'activity' ? activities.length : tasks.length;
+  const listCount = activeTab === "activity" ? activities.length : tasks.length;
 
   const totalUnread = useMemo(() => {
     if (!state || !activeInstance) return 0;
@@ -172,8 +200,11 @@ export function PopupApp() {
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      if (activeInstance) await sendMessage('REFRESH_INSTANCE', { instanceId: activeInstance.id });
-      else await sendMessage('REFRESH_ALL');
+      if (activeInstance)
+        await sendMessage("REFRESH_INSTANCE", {
+          instanceId: activeInstance.id,
+        });
+      else await sendMessage("REFRESH_ALL");
       await loadState();
     } finally {
       setRefreshing(false);
@@ -181,60 +212,70 @@ export function PopupApp() {
   };
 
   const handleInstanceChange = async (instanceId: string) => {
-    await sendMessage('SAVE_UI', { activeInstanceId: instanceId });
+    await sendMessage("SAVE_UI", { activeInstanceId: instanceId });
     await loadState();
   };
 
   const handleTabChange = async (tab: PopupTab) => {
-    await sendMessage('SAVE_UI', { activeTab: tab });
+    await sendMessage("SAVE_UI", { activeTab: tab });
     setExpanded(false);
-    setSearch('');
+    setSearch("");
     await loadState();
   };
 
   const handleRoleChange = async (role: IssueRole) => {
-    await sendMessage('SAVE_UI', { activeRole: role });
+    await sendMessage("SAVE_UI", { activeRole: role });
     setExpanded(false);
-    setSearch('');
+    setSearch("");
     await loadState();
   };
 
   const handleMarkActivityRead = async (entry: ActivityEntry) => {
-    await sendMessage('MARK_ACTIVITY_READ', { key: entry.key });
+    await sendMessage("MARK_ACTIVITY_READ", { key: entry.key });
     await loadState();
   };
 
   const handleMarkAllRead = async () => {
-    await sendMessage('MARK_ALL_READ');
+    await sendMessage("MARK_ALL_READ");
     await loadState();
   };
 
-  const openInRedmine = async (instanceId: string, issueId: number, activityKey?: string) => {
-    await sendMessage('OPEN_ISSUE', { instanceId, issueId });
+  const openInRedmine = async (
+    instanceId: string,
+    issueId: number,
+    activityKey?: string,
+  ) => {
+    await sendMessage("OPEN_ISSUE", { instanceId, issueId });
     if (activityKey && !readSet.has(activityKey)) {
-      await sendMessage('MARK_ACTIVITY_READ', { key: activityKey });
+      await sendMessage("MARK_ACTIVITY_READ", { key: activityKey });
       await loadState();
     }
   };
 
   const openTaskInRedmine = async (issue: NormalizedIssue) => {
     if (!activeInstance) return;
-    await sendMessage('OPEN_ISSUE', { instanceId: activeInstance.id, issueId: issue.id });
+    await sendMessage("OPEN_ISSUE", {
+      instanceId: activeInstance.id,
+      issueId: issue.id,
+    });
   };
 
   const roleLabels = useMemo(
-    () => Object.fromEntries(enabledRoles.map((role) => [role, t(`roles.${role}`)])),
+    () =>
+      Object.fromEntries(
+        enabledRoles.map((role) => [role, t(`roles.${role}`)]),
+      ),
     [enabledRoles, t],
   );
 
-  const tabLabels = { activity: t('app.activity'), tasks: t('app.myTasks') };
+  const tabLabels = { activity: t("app.activity"), tasks: t("app.myTasks") };
 
   if (loading) {
     return (
       <PopupShell
-        promoTagline={t('app.promoTagline')}
-        promoDisclosure={t('app.promoDisclosure')}
-        promoCta={t('app.promoCta')}
+        promoTagline={t("app.promoTagline")}
+        promoDisclosure={t("app.promoDisclosure")}
+        promoCta={t("app.promoCta")}
       >
         <NotificationsHeader
           workspaceName="…"
@@ -245,7 +286,11 @@ export function PopupApp() {
           onClear={() => {}}
           onSettings={() => {}}
         />
-        <PopupTabBar activeTab="activity" labels={tabLabels} onChange={() => {}} />
+        <PopupTabBar
+          activeTab="activity"
+          labels={tabLabels}
+          onChange={() => {}}
+        />
         <div className="space-y-3 p-4">
           <Skeleton className="h-14 w-full" />
           <Skeleton className="h-14 w-full" />
@@ -258,9 +303,9 @@ export function PopupApp() {
   if (!state || state.instances.length === 0) {
     return (
       <PopupShell
-        promoTagline={t('app.promoTagline')}
-        promoDisclosure={t('app.promoDisclosure')}
-        promoCta={t('app.promoCta')}
+        promoTagline={t("app.promoTagline")}
+        promoDisclosure={t("app.promoDisclosure")}
+        promoCta={t("app.promoCta")}
       >
         <NotificationsHeader
           workspaceName="—"
@@ -269,11 +314,16 @@ export function PopupApp() {
           clearLabel=""
           onWorkspaceChange={() => {}}
           onClear={() => {}}
-          onSettings={() => void sendMessage('OPEN_OPTIONS')}
+          onSettings={() => void sendMessage("OPEN_OPTIONS")}
         />
         <div className="popup-empty">
-          <p>{t('app.emptyWorkspaces')}</p>
-          <Button className="mt-4" onClick={() => void sendMessage('OPEN_OPTIONS')}>{t('app.addWorkspace')}</Button>
+          <p>{t("app.emptyWorkspaces")}</p>
+          <Button
+            className="mt-4"
+            onClick={() => void sendMessage("OPEN_OPTIONS")}
+          >
+            {t("app.addWorkspace")}
+          </Button>
         </div>
       </PopupShell>
     );
@@ -281,19 +331,19 @@ export function PopupApp() {
 
   return (
     <PopupShell
-      promoTagline={t('app.promoTagline')}
-      promoDisclosure={t('app.promoDisclosure')}
-      promoCta={t('app.promoCta')}
+      promoTagline={t("app.promoTagline")}
+      promoDisclosure={t("app.promoDisclosure")}
+      promoCta={t("app.promoCta")}
     >
       <NotificationsHeader
-        workspaceName={activeInstance?.name ?? '—'}
+        workspaceName={activeInstance?.name ?? "—"}
         workspaces={state.instances.map((i) => ({ id: i.id, name: i.name }))}
         activeWorkspaceId={activeInstance?.id}
-        unreadCount={activeTab === 'activity' ? totalUnread : 0}
-        clearLabel={t('app.clearNotifications')}
+        unreadCount={activeTab === "activity" ? totalUnread : 0}
+        clearLabel={t("app.clearNotifications")}
         onWorkspaceChange={(id) => void handleInstanceChange(id)}
         onClear={() => void handleMarkAllRead()}
-        onSettings={() => void sendMessage('OPEN_OPTIONS')}
+        onSettings={() => void sendMessage("OPEN_OPTIONS")}
       />
 
       <PopupTabBar
@@ -302,29 +352,40 @@ export function PopupApp() {
         labels={tabLabels}
         onChange={(tab) => void handleTabChange(tab)}
         search={search}
-        searchPlaceholder={t('app.search')}
+        searchPlaceholder={t("app.search")}
         onSearchChange={setSearch}
         onRefresh={() => void handleRefresh()}
         refreshing={refreshing}
-        refreshTitle={t('app.refresh')}
+        refreshTitle={t("app.refresh")}
       />
 
-      {error && <p className="bg-[#fcd6d8] px-4 py-2 text-xs text-[#fc5c65]">{error}</p>}
+      {error && (
+        <p className="bg-[#fcd6d8] px-4 py-2 text-xs text-[#fc5c65]">{error}</p>
+      )}
 
       <div className="popup-list">
-        {activeTab === 'activity' ? (
+        {activeTab === "activity" ? (
           visibleActivities.length === 0 ? (
-            <p className="popup-empty">{t('app.noActivity')}</p>
+            <p className="popup-empty">{t("app.noActivity")}</p>
           ) : (
             visibleActivities.map((entry) => (
               <ActivityRow
                 key={entry.key}
                 entry={entry}
-                timeLabel={formatDistanceToNow(new Date(entry.createdOn), { addSuffix: true, locale: enUS })}
+                timeLabel={formatDistanceToNow(new Date(entry.createdOn), {
+                  addSuffix: true,
+                  locale: enUS,
+                })}
                 unread={!readSet.has(entry.key)}
-                updateLabel={t('app.issueUpdated')}
-                onOpenInRedmine={() => void openInRedmine(entry.instanceId, entry.issueId, entry.key)}
-                onMarkRead={!readSet.has(entry.key) ? () => void handleMarkActivityRead(entry) : undefined}
+                updateLabel={t("app.issueUpdated")}
+                onOpenInRedmine={() =>
+                  void openInRedmine(entry.instanceId, entry.issueId, entry.key)
+                }
+                onMarkRead={
+                  !readSet.has(entry.key)
+                    ? () => void handleMarkActivityRead(entry)
+                    : undefined
+                }
               />
             ))
           )
@@ -339,15 +400,22 @@ export function PopupApp() {
                 onChange={(role) => void handleRoleChange(role)}
               />
             )}
-            <TaskListHeader labels={{ id: t('tasks.id'), subject: t('tasks.subject'), type: t('tasks.type'), status: t('tasks.status') }} />
+            <TaskListHeader
+              labels={{
+                id: t("tasks.id"),
+                subject: t("tasks.subject"),
+                type: t("tasks.type"),
+                status: t("tasks.status"),
+              }}
+            />
             {visibleTasks.length === 0 ? (
-              <p className="popup-empty">{t('app.noIssues')}</p>
+              <p className="popup-empty">{t("app.noIssues")}</p>
             ) : (
               visibleTasks.map((issue) => (
                 <TaskRow
                   key={issue.id}
                   issue={issue}
-                  typeLabel={t('app.openInRedmine')}
+                  typeLabel={t("app.openInRedmine")}
                   onOpenInRedmine={() => void openTaskInRedmine(issue)}
                 />
               ))
@@ -356,15 +424,15 @@ export function PopupApp() {
         )}
       </div>
 
-      {(listCount > COMPACT_LIMIT || expanded) && activeTab === 'activity' && (
+      {(listCount > COMPACT_LIMIT || expanded) && activeTab === "activity" && (
         <NotificationsFooter
-          label={expanded ? t('app.showLess') : t('app.showAllNotifications')}
+          label={expanded ? t("app.showLess") : t("app.showAllNotifications")}
           onClick={() => setExpanded((v) => !v)}
         />
       )}
-      {activeTab === 'tasks' && listCount > COMPACT_LIMIT && (
+      {activeTab === "tasks" && listCount > COMPACT_LIMIT && (
         <NotificationsFooter
-          label={expanded ? t('app.showLess') : t('app.showAllNotifications')}
+          label={expanded ? t("app.showLess") : t("app.showAllNotifications")}
           onClick={() => setExpanded((v) => !v)}
         />
       )}
