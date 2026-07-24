@@ -34,7 +34,7 @@ pnpm build
 pnpm zip
 ```
 
-Upload the zip from `.output/` to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
+Upload the zip from `dist/` to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
 
 ## Configuration
 

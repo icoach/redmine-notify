@@ -5,7 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.4] - 2026-07-23
+## [0.1.4] - 2026-07-24
+
+### Changed
+- Popup shows more notifications by default (compact limit raised to 30)
+- Smaller “Show all notifications” bar so more of the list is visible
+- Status badges truncate cleanly in the activity and task lists
 
 ### Fixed
 - Watched issues stay tracked when they temporarily leave the poll list due to status filters (e.g. closed → reopened), so comments are no longer missed
