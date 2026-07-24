@@ -434,14 +434,22 @@ html.popup-page #root {
   cursor: default;
 }
 
-.task-row-status {
+.status-badge {
   display: block;
-  justify-self: start;
   min-width: 0;
-  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.task-row-status {
+  justify-self: start;
+  max-width: 100%;
+}
+
+.notif-meta .status-badge {
+  max-width: 7rem;
+  flex-shrink: 1;
 }
 
 .task-row-link {
@@ -717,11 +725,16 @@ html.popup-page #root {
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.375rem;
+  min-width: 0;
 }
 
 .notif-time {
+  min-width: 0;
+  overflow: hidden;
   font-size: 0.75rem;
   color: #787c81;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .notif-info-btn {

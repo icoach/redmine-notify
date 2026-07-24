@@ -274,7 +274,9 @@ export function ActivityRow({
             {entry.kind === 'comment' ? stripHtml(entry.message) : updateLabel}
           </span>
           <span className="notif-meta">
-            <Badge variant="status" className={statusClass(entry.statusName)}>{entry.statusName}</Badge>
+            <Badge variant="status" className={cn('status-badge', statusClass(entry.statusName))} title={entry.statusName}>
+              {entry.statusName}
+            </Badge>
             <span className="notif-time">{entry.userName} · {timeLabel}</span>
           </span>
         </span>
@@ -313,7 +315,7 @@ export function TaskRow({
       <span className="task-row-subject">{issue.subject}</span>
       <Badge
         variant="status"
-        className={cn('task-row-status', statusClass(issue.status.name))}
+        className={cn('status-badge', 'task-row-status', statusClass(issue.status.name))}
         title={issue.status.name}
       >
         {issue.status.name}
@@ -448,7 +450,9 @@ export function NotificationRow({
             <span className="font-normal">{issue.subject}</span>
           </span>
           <span className="notif-meta">
-            <Badge variant="status" className={statusClass(issue.status.name)}>{issue.status.name}</Badge>
+            <Badge variant="status" className={cn('status-badge', statusClass(issue.status.name))} title={issue.status.name}>
+              {issue.status.name}
+            </Badge>
             <span className="notif-time">{timeLabel}</span>
           </span>
         </span>
