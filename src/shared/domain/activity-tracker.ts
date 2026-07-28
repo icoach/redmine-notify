@@ -146,3 +146,43 @@ export function filterActivitiesForWorkspace(
 ): ActivityEntry[] {
   return sortActivities(activity.filter((entry) => entry.instanceId === instanceId));
 }
+
+export type ActivityThread = {
+  key: string;
+  issueId: number;
+  instanceId: string;
+  latest: ActivityEntry;
+  older: ActivityEntry[];
+};
+
+/** Group a chronologically ordered activity list into issue threads (first-seen order). */
+export function groupActivitiesByIssue(activities: ActivityEntry[]): ActivityThread[] {
+  const groups = new Map<string, ActivityEntry[]>();
+  const order: string[] = [];
+
+  for (const entry of activities) {
+    const key = `${entry.instanceId}:${entry.issueId}`;
+    const existing = groups.get(key);
+    if (!existing) {
+      groups.set(key, [entry]);
+      order.push(key);
+      continue;
+    }
+    existing.push(entry);
+  }
+
+  return order.map((key) => {
+    const entries = groups.get(key)!;
+    const sorted = [...entries].sort(
+      (a, b) => new Date(b.createdOn).getTime() - new Date(a.createdOn).getTime(),
+    );
+    const [latest, ...older] = sorted;
+    return {
+      key,
+      issueId: latest.issueId,
+      instanceId: latest.instanceId,
+      latest,
+      older,
+    };
+  });
+}

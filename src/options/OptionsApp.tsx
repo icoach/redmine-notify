@@ -16,7 +16,13 @@ import {
   type RedmineInstance,
   type RedmineStatus,
   type RedmineTracker,
+  type StatusTone,
 } from '@/src/shared/domain/types';
+import {
+  autoAssignStatusTones,
+  STATUS_TONES,
+  statusToneClass,
+} from '@/src/shared/domain/status-tones';
 import { sendMessage } from '@/src/shared/messaging/protocol';
 import { parseWorkspaceUrl, workspaceUrlErrorKey } from '@/src/lib/url-validation';
 import {
@@ -96,6 +102,13 @@ export function OptionsApp() {
       setStatuses(nextStatuses);
       setTrackers(nextTrackers);
 
+      setDraft((prev) => ({
+        ...prev,
+        statusTones: autoAssignStatusTones(nextStatuses, prev.statusTones ?? {}, {
+          preserveOverrides: true,
+        }),
+      }));
+
       if (options?.seedEmptyStatusFilters) {
         setDraft((prev) => {
           if (prev.filters.statusIds.length > 0) return prev;
@@ -136,6 +149,7 @@ export function OptionsApp() {
       roles: instance.roles.map((r) => ({ ...r })),
       filters: { ...instance.filters },
       notifications: { ...instance.notifications },
+      statusTones: { ...(instance.statusTones ?? {}) },
     });
     resetFormTransientState();
     setStep('form');
@@ -192,6 +206,20 @@ export function OptionsApp() {
 
   const toggleArrayValue = (values: number[], id: number): number[] =>
     values.includes(id) ? values.filter((v) => v !== id) : [...values, id];
+
+  const handleResetStatusTones = () => {
+    setDraft((prev) => ({
+      ...prev,
+      statusTones: autoAssignStatusTones(statuses, {}, { preserveOverrides: false }),
+    }));
+  };
+
+  const setStatusTone = (statusId: number, tone: StatusTone) => {
+    setDraft((prev) => ({
+      ...prev,
+      statusTones: { ...prev.statusTones, [statusId]: tone },
+    }));
+  };
 
   const handleDesktopNotificationsChange = async (enabled: boolean) => {
     if (enabled) {
@@ -428,6 +456,55 @@ export function OptionsApp() {
                   </div>
                 </div>
               </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <CardTitle>{t('options.statusColors')}</CardTitle>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={statuses.length === 0}
+              onClick={handleResetStatusTones}
+            >
+              {t('options.resetStatusColors')}
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {statuses.length === 0 ? (
+              <p className="text-xs text-[#787c81]">{t('options.statusColorsHint')}</p>
+            ) : (
+              [...statuses]
+                .sort((a, b) => a.id - b.id)
+                .map((status) => {
+                  const tone = draft.statusTones[status.id] ?? 'default';
+                  return (
+                    <div key={status.id} className="flex flex-wrap items-center gap-2">
+                      <span className="min-w-[8rem] flex-1 truncate text-sm">{status.name}</span>
+                      <Badge variant={status.isClosed ? 'outline' : 'default'}>
+                        {status.isClosed ? t('options.statusClosed') : t('options.statusOpen')}
+                      </Badge>
+                      <Badge variant="status" className={`status-badge ${statusToneClass(tone)}`}>
+                        {t(`options.statusTone.${tone}`)}
+                      </Badge>
+                      <select
+                        className="h-8 rounded-md border border-[#dde1e6] bg-white px-2 text-sm text-[#1d2630]"
+                        value={tone}
+                        onChange={(e) => setStatusTone(status.id, e.target.value as StatusTone)}
+                        aria-label={`${t('options.statusColorFor')} ${status.name}`}
+                      >
+                        {STATUS_TONES.map((option) => (
+                          <option key={option} value={option}>
+                            {t(`options.statusTone.${option}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                })
             )}
           </CardContent>
         </Card>

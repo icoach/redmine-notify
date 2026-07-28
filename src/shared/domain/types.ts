@@ -6,6 +6,18 @@ export type PopupTab = 'activity' | 'tasks';
 
 export type ActivityKind = 'comment' | 'update';
 
+export type StatusTone =
+  | 'new'
+  | 'progress'
+  | 'feedback'
+  | 'waiting'
+  | 'test'
+  | 'resolved'
+  | 'rejected'
+  | 'paused'
+  | 'closed'
+  | 'default';
+
 export interface RoleConfig {
   role: IssueRole;
   enabled: boolean;
@@ -29,6 +41,7 @@ export interface RedmineInstance {
     assigned: boolean;
     watched: boolean;
   };
+  statusTones: Record<number, StatusTone>;
 }
 
 export interface NormalizedIssue {
@@ -162,6 +175,7 @@ export function createDefaultInstance(partial?: Partial<RedmineInstance>): Redmi
       limit: 50,
     },
     notifications: { ...DEFAULT_NOTIFICATION_SOURCES },
+    statusTones: {},
     ...partial,
   };
 }

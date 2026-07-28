@@ -65,27 +65,6 @@ export function stripHtml(html: string): string {
     .trim();
 }
 
-export function statusClass(name: string): string {
-  const key = name
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-
-  const match = (patterns: string[]) => patterns.some((p) => key.includes(p));
-
-  if (match(['closed', 'uzavren', 'archiv'])) return 'bg-[#eef1f4] text-[#787c81]';
-  if (match(['reject', 'zamit', 'odmit'])) return 'bg-[#fde8ea] text-[#e03544]';
-  if (match(['new', 'novy', 'nov'])) return 'bg-[#e8f3ff] text-[#1985ff]';
-  if (match(['progress', 'probih', 'pracuj', 'develop', 'implement'])) return 'bg-[#fef3c7] text-[#d97706]';
-  if (match(['resolved', 'vyresen', 'complete', 'done', 'hotov'])) return 'bg-[#d1fae5] text-[#059669]';
-  if (match(['feedback', 'zpetna', 'review', 'kontrol'])) return 'bg-[#f3e8ff] text-[#9333ea]';
-  if (match(['wait', 'cek', 'pending', 'client', 'klient'])) return 'bg-[#ffedd5] text-[#ea580c]';
-  if (match(['test', 'qa', 'overov'])) return 'bg-[#e0e7ff] text-[#4f46e5]';
-  if (match(['pause', 'pozast', 'hold', 'blok'])) return 'bg-[#eef1f4] text-[#555]';
-
-  return 'bg-[#e8eef4] text-[#5a8fc4]';
-}
-
 export function priorityClass(name: string): string {
   const key = name.toLowerCase();
   const map: Record<string, string> = {
@@ -96,4 +75,29 @@ export function priorityClass(name: string): string {
     low: 'bg-[#eef1f4] text-[#555]',
   };
   return map[key] ?? map.normal;
+}
+
+/** Compact relative time: `14h ago`, `2d ago`. */
+export function formatShortRelativeTime(date: Date, now = new Date()): string {
+  const seconds = Math.max(0, Math.round((now.getTime() - date.getTime()) / 1000));
+  if (seconds < 60) return `${Math.max(1, seconds)}s ago`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 60) return `${days}d ago`;
+  const months = Math.round(days / 30);
+  if (months < 24) return `${months}mo ago`;
+  return `${Math.round(months / 12)}y ago`;
+}
+
+export function formatAbsoluteTimestamp(date: Date): string {
+  return date.toLocaleString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }

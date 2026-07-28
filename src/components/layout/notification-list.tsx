@@ -1,21 +1,53 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
-import { Bug, Check, ChevronDown, ChevronRight, ClipboardList, ExternalLink, FileText, HelpCircle, Info, Layers, MessageSquare, RefreshCw, Search, Settings2 } from 'lucide-react';
-import { cn, statusClass, stripHtml } from '@/src/lib/utils';
-import { Button } from '@/src/components/ui/button';
-import { Badge } from '@/src/components/ui/badge';
-import type { ActivityEntry, IssueRole, NormalizedIssue, PopupTab } from '@/src/shared/domain/types';
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import {
+  Bug,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ClipboardList,
+  ExternalLink,
+  FileText,
+  HelpCircle,
+  Info,
+  Layers,
+  MessageSquare,
+  RefreshCw,
+  Search,
+  Settings2,
+} from "lucide-react";
+import { cn, stripHtml } from "@/src/lib/utils";
+import { resolveStatusBadgeClass } from "@/src/shared/domain/status-tones";
+import type { StatusTone } from "@/src/shared/domain/types";
+import { Button } from "@/src/components/ui/button";
+import { Badge } from "@/src/components/ui/badge";
+import type {
+  ActivityEntry,
+  IssueRole,
+  NormalizedIssue,
+  PopupTab,
+} from "@/src/shared/domain/types";
+import type { ActivityThread } from "@/src/shared/domain/activity-tracker";
 
 function trackerIcon(trackerName: string): LucideIcon {
   const key = trackerName
     .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 
-  if (key.includes('bug') || key.includes('chyb') || key.includes('defect')) return Bug;
-  if (key.includes('feature') || key.includes('pozad') || key.includes('vylep') || key.includes('epic')) return Layers;
-  if (key.includes('support') || key.includes('podpor') || key.includes('help')) return HelpCircle;
-  if (key.includes('doc') || key.includes('wiki') || key.includes('clanek')) return FileText;
+  if (key.includes("bug") || key.includes("chyb") || key.includes("defect"))
+    return Bug;
+  if (
+    key.includes("feature") ||
+    key.includes("pozad") ||
+    key.includes("vylep") ||
+    key.includes("epic")
+  )
+    return Layers;
+  if (key.includes("support") || key.includes("podpor") || key.includes("help"))
+    return HelpCircle;
+  if (key.includes("doc") || key.includes("wiki") || key.includes("clanek"))
+    return FileText;
   return ClipboardList;
 }
 
@@ -46,10 +78,11 @@ export function NotificationsHeader({
   useEffect(() => {
     if (!open) return;
     const onClick = (e: MouseEvent) => {
-      if (brandRef.current && !brandRef.current.contains(e.target as Node)) setOpen(false);
+      if (brandRef.current && !brandRef.current.contains(e.target as Node))
+        setOpen(false);
     };
-    document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
   }, [open]);
 
   return (
@@ -74,7 +107,12 @@ export function NotificationsHeader({
                     aria-haspopup="listbox"
                     aria-label="Switch workspace"
                   >
-                    <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 transition-transform",
+                        open && "rotate-180",
+                      )}
+                    />
                   </Button>
                   {open && (
                     <div className="popup-workspace-menu" role="listbox">
@@ -85,8 +123,9 @@ export function NotificationsHeader({
                           role="option"
                           aria-selected={workspace.id === activeWorkspaceId}
                           className={cn(
-                            'popup-workspace-item',
-                            workspace.id === activeWorkspaceId && 'popup-workspace-item--active',
+                            "popup-workspace-item",
+                            workspace.id === activeWorkspaceId &&
+                              "popup-workspace-item--active",
                           )}
                           onClick={() => {
                             onWorkspaceChange(workspace.id);
@@ -111,7 +150,13 @@ export function NotificationsHeader({
             {clearLabel}
           </button>
         )}
-        <Button variant="ghost" size="icon" className="text-[#787c81] hover:text-[#333]" onClick={onSettings} aria-label="Settings">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-[#787c81] hover:text-[#333]"
+          onClick={onSettings}
+          aria-label="Settings"
+        >
           <Settings2 className="h-4 w-4" />
         </Button>
       </div>
@@ -153,22 +198,29 @@ export function PopupTabBar({
   useEffect(() => {
     if (!showSearchField) return;
     const onClick = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node) && !search?.trim()) {
+      if (
+        searchRef.current &&
+        !searchRef.current.contains(e.target as Node) &&
+        !search?.trim()
+      ) {
         setSearchOpen(false);
       }
     };
-    document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
   }, [showSearchField, search]);
 
   return (
     <div className="popup-tab-bar">
       <div className="popup-tab-bar-tabs">
-        {(['activity', 'tasks'] as PopupTab[]).map((tab) => (
+        {(["activity", "tasks"] as PopupTab[]).map((tab) => (
           <button
             key={tab}
             type="button"
-            className={cn('popup-tab', activeTab === tab && 'popup-tab--active')}
+            className={cn(
+              "popup-tab",
+              activeTab === tab && "popup-tab--active",
+            )}
             onClick={() => onChange(tab)}
           >
             {labels[tab]}
@@ -178,7 +230,13 @@ export function PopupTabBar({
       {(hasSearch || onRefresh) && (
         <div className="popup-tab-bar-actions">
           {hasSearch && (
-            <div ref={searchRef} className={cn('popup-tab-search', showSearchField && 'popup-tab-search--open')}>
+            <div
+              ref={searchRef}
+              className={cn(
+                "popup-tab-search",
+                showSearchField && "popup-tab-search--open",
+              )}
+            >
               {showSearchField ? (
                 <>
                   <Search className="popup-tab-search-icon" strokeWidth={2} />
@@ -190,7 +248,8 @@ export function PopupTabBar({
                     value={search}
                     onChange={(e) => onSearchChange(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Escape' && !search?.trim()) setSearchOpen(false);
+                      if (e.key === "Escape" && !search?.trim())
+                        setSearchOpen(false);
                     }}
                   />
                 </>
@@ -215,7 +274,10 @@ export function PopupTabBar({
               title={refreshTitle}
               aria-label={refreshTitle}
             >
-              <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} strokeWidth={2} />
+              <RefreshCw
+                className={cn("h-3.5 w-3.5", refreshing && "animate-spin")}
+                strokeWidth={2}
+              />
             </button>
           )}
         </div>
@@ -224,30 +286,50 @@ export function PopupTabBar({
   );
 }
 
-export function ActivityRow({
+function ActivityLatestRow({
   entry,
   timeLabel,
+  timeTitle,
   unread,
   updateLabel,
   onOpenInRedmine,
   onMarkRead,
+  threadCount,
+  threadExpanded,
+  onToggleThread,
+  statusTones,
 }: {
   entry: ActivityEntry;
   timeLabel: string;
+  timeTitle: string;
   unread: boolean;
   updateLabel: string;
   onOpenInRedmine: () => void;
   onMarkRead?: () => void;
+  threadCount?: number;
+  threadExpanded?: boolean;
+  onToggleThread?: () => void;
+  statusTones: Record<number, StatusTone>;
 }) {
-  const Icon = entry.kind === 'comment' ? MessageSquare : trackerIcon(entry.trackerName);
+  const Icon =
+    entry.kind === "comment" ? MessageSquare : trackerIcon(entry.trackerName);
 
   return (
-    <div className="notif-row">
+    <div className="notif-thread-latest">
       <div
-        className={cn('notif-row-main', onMarkRead && 'notif-row-main--clickable')}
+        className={cn(
+          "notif-row-main",
+          onMarkRead && "notif-row-main--clickable",
+        )}
         onClick={onMarkRead}
-        onKeyDown={onMarkRead ? (e) => { if (e.key === 'Enter' || e.key === ' ') onMarkRead(); } : undefined}
-        role={onMarkRead ? 'button' : undefined}
+        onKeyDown={
+          onMarkRead
+            ? (e) => {
+                if (e.key === "Enter" || e.key === " ") onMarkRead();
+              }
+            : undefined
+        }
+        role={onMarkRead ? "button" : undefined}
         tabIndex={onMarkRead ? 0 : undefined}
       >
         <span className="notif-icon-wrap">
@@ -255,6 +337,21 @@ export function ActivityRow({
           <span className="notif-icon-box">
             <Icon className="h-4 w-4 text-[#787c81]" strokeWidth={2} />
           </span>
+          {threadCount != null && threadCount > 0 && onToggleThread && (
+            <button
+              type="button"
+              className="notif-thread-count"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleThread();
+              }}
+              aria-expanded={threadExpanded}
+              title="Toggle thread"
+            >
+              {threadCount}
+              <ChevronDown strokeWidth={3} aria-hidden />
+            </button>
+          )}
         </span>
         <span className="notif-content">
           <span className="notif-title">
@@ -267,17 +364,27 @@ export function ActivityRow({
               }}
             >
               #{entry.issueId}
-            </button>{' '}
+            </button>{" "}
             <span className="font-normal">{entry.issueSubject}</span>
           </span>
           <span className="notif-preview">
-            {entry.kind === 'comment' ? stripHtml(entry.message) : updateLabel}
+            {entry.kind === "comment" ? stripHtml(entry.message) : updateLabel}
           </span>
           <span className="notif-meta">
-            <Badge variant="status" className={cn('status-badge', statusClass(entry.statusName))} title={entry.statusName}>
+            <span className="notif-author">{entry.userName}</span>
+            <Badge
+              variant="status"
+              className={cn(
+                "status-badge",
+                resolveStatusBadgeClass(entry.statusId, entry.statusName, statusTones),
+              )}
+              title={entry.statusName}
+            >
               {entry.statusName}
             </Badge>
-            <span className="notif-time">{entry.userName} · {timeLabel}</span>
+            <span className="notif-time" title={timeTitle}>
+              {timeLabel}
+            </span>
           </span>
         </span>
       </div>
@@ -293,14 +400,160 @@ export function ActivityRow({
   );
 }
 
+export function ActivityCompactRow({
+  entry,
+  timeLabel,
+  timeTitle,
+  unread,
+  updateLabel,
+  onOpenInRedmine,
+  onMarkRead,
+  statusTones,
+}: {
+  entry: ActivityEntry;
+  timeLabel: string;
+  timeTitle: string;
+  unread: boolean;
+  updateLabel: string;
+  onOpenInRedmine: () => void;
+  onMarkRead?: () => void;
+  statusTones: Record<number, StatusTone>;
+}) {
+  return (
+    <div
+      className={cn("notif-compact", onMarkRead && "notif-compact--clickable")}
+      onClick={onMarkRead}
+      onKeyDown={
+        onMarkRead
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") onMarkRead();
+            }
+          : undefined
+      }
+      role={onMarkRead ? "button" : undefined}
+      tabIndex={onMarkRead ? 0 : undefined}
+    >
+      <div className="notif-compact-main">
+        <div className="notif-compact-head">
+          <span className="notif-compact-author">
+            {unread && <span className="dot" aria-hidden />}
+            <span className="name">{entry.userName}</span>
+            <Badge
+              variant="status"
+              className={cn(
+                "status-badge",
+                resolveStatusBadgeClass(entry.statusId, entry.statusName, statusTones),
+              )}
+              title={entry.statusName}
+            >
+              {entry.statusName}
+            </Badge>
+          </span>
+          <span className="notif-compact-time" title={timeTitle}>
+            {timeLabel}
+          </span>
+        </div>
+        <div className="notif-compact-preview">
+          {entry.kind === "comment" ? stripHtml(entry.message) : updateLabel}
+        </div>
+      </div>
+      <button
+        type="button"
+        className="notif-info-btn"
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpenInRedmine();
+        }}
+        aria-label={`Open #${entry.issueId} in Redmine`}
+      >
+        <Info className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+export function ActivityThreadRow({
+  thread,
+  collapsed,
+  onToggle,
+  isUnread,
+  timeLabel,
+  timeTitle,
+  updateLabel,
+  onOpenInRedmine,
+  onMarkRead,
+  statusTones,
+}: {
+  thread: ActivityThread;
+  collapsed: boolean;
+  onToggle: () => void;
+  isUnread: (key: string) => boolean;
+  timeLabel: (entry: ActivityEntry) => string;
+  timeTitle: (entry: ActivityEntry) => string;
+  updateLabel: string;
+  onOpenInRedmine: (entry: ActivityEntry) => void;
+  onMarkRead: (entry: ActivityEntry) => void;
+  statusTones: Record<number, StatusTone>;
+}) {
+  const { latest, older } = thread;
+  const hasThread = older.length > 0;
+
+  return (
+    <article
+      className={cn(
+        "notif-thread",
+        !hasThread && "notif-thread--single",
+        collapsed && "is-collapsed",
+      )}
+    >
+      <ActivityLatestRow
+        entry={latest}
+        timeLabel={timeLabel(latest)}
+        timeTitle={timeTitle(latest)}
+        unread={isUnread(latest.key)}
+        updateLabel={updateLabel}
+        onOpenInRedmine={() => onOpenInRedmine(latest)}
+        onMarkRead={
+          isUnread(latest.key) ? () => onMarkRead(latest) : undefined
+        }
+        threadCount={hasThread ? older.length : undefined}
+        threadExpanded={hasThread ? !collapsed : undefined}
+        onToggleThread={hasThread ? onToggle : undefined}
+        statusTones={statusTones}
+      />
+      {hasThread && (
+        <div className="notif-thread-older">
+          {older.map((entry) => (
+            <ActivityCompactRow
+              key={entry.key}
+              entry={entry}
+              timeLabel={timeLabel(entry)}
+              timeTitle={timeTitle(entry)}
+              unread={isUnread(entry.key)}
+              updateLabel={updateLabel}
+              onOpenInRedmine={() => onOpenInRedmine(entry)}
+              onMarkRead={
+                isUnread(entry.key) ? () => onMarkRead(entry) : undefined
+              }
+              statusTones={statusTones}
+            />
+          ))}
+        </div>
+      )}
+    </article>
+  );
+}
+
 export function TaskRow({
   issue,
   onOpenInRedmine,
   typeLabel,
+  statusTones,
 }: {
   issue: NormalizedIssue;
   onOpenInRedmine: () => void;
   typeLabel: string;
+  statusTones: Record<number, StatusTone>;
 }) {
   const Icon = trackerIcon(issue.tracker.name);
 
@@ -309,13 +562,21 @@ export function TaskRow({
       <button type="button" className="task-row-id" onClick={onOpenInRedmine}>
         #{issue.id}
       </button>
-      <span className="task-row-type" title={issue.tracker.name} aria-label={issue.tracker.name}>
+      <span
+        className="task-row-type"
+        title={issue.tracker.name}
+        aria-label={issue.tracker.name}
+      >
         <Icon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
       </span>
       <span className="task-row-subject">{issue.subject}</span>
       <Badge
         variant="status"
-        className={cn('status-badge', 'task-row-status', statusClass(issue.status.name))}
+        className={cn(
+          "status-badge",
+          "task-row-status",
+          resolveStatusBadgeClass(issue.status.id, issue.status.name, statusTones),
+        )}
         title={issue.status.name}
       >
         {issue.status.name}
@@ -332,7 +593,11 @@ export function TaskRow({
   );
 }
 
-export function TaskListHeader({ labels }: { labels: { id: string; subject: string; type: string; status: string } }) {
+export function TaskListHeader({
+  labels,
+}: {
+  labels: { id: string; subject: string; type: string; status: string };
+}) {
   return (
     <div className="task-list-header">
       <span>{labels.id}</span>
@@ -344,7 +609,13 @@ export function TaskListHeader({ labels }: { labels: { id: string; subject: stri
   );
 }
 
-export function NotificationsFooter({ label, onClick }: { label: string; onClick: () => void }) {
+export function NotificationsFooter({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
   return (
     <footer className="popup-footer">
       <button type="button" className="popup-footer-link" onClick={onClick}>
@@ -355,7 +626,7 @@ export function NotificationsFooter({ label, onClick }: { label: string; onClick
   );
 }
 
-const REDMINEX_URL = 'https://www.redmine-x.com/';
+const REDMINEX_URL = "https://www.redmine-x.com/";
 
 export function PopupPromoFooter({
   tagline,
@@ -377,7 +648,7 @@ export function PopupPromoFooter({
       <a
         href={REDMINEX_URL}
         target="_blank"
-        rel="noopener noreferrer"
+        rel="noopener"
         className="popup-promo-btn"
       >
         {ctaLabel}
@@ -400,7 +671,11 @@ export function PopupShell({
   return (
     <div className="popup-shell">
       <div className="popup-body">{children}</div>
-      <PopupPromoFooter tagline={promoTagline} disclosure={promoDisclosure} ctaLabel={promoCta} />
+      <PopupPromoFooter
+        tagline={promoTagline}
+        disclosure={promoDisclosure}
+        ctaLabel={promoCta}
+      />
     </div>
   );
 }
@@ -411,22 +686,33 @@ export function NotificationRow({
   unread,
   onOpenInRedmine,
   onMarkRead,
+  statusTones,
 }: {
   issue: NormalizedIssue;
   timeLabel: string;
   unread: boolean;
   onOpenInRedmine: () => void;
   onMarkRead?: () => void;
+  statusTones: Record<number, StatusTone>;
 }) {
   const Icon = trackerIcon(issue.tracker.name);
 
   return (
     <div className="notif-row">
       <div
-        className={cn('notif-row-main', onMarkRead && 'notif-row-main--clickable')}
+        className={cn(
+          "notif-row-main",
+          onMarkRead && "notif-row-main--clickable",
+        )}
         onClick={onMarkRead}
-        onKeyDown={onMarkRead ? (e) => { if (e.key === 'Enter' || e.key === ' ') onMarkRead(); } : undefined}
-        role={onMarkRead ? 'button' : undefined}
+        onKeyDown={
+          onMarkRead
+            ? (e) => {
+                if (e.key === "Enter" || e.key === " ") onMarkRead();
+              }
+            : undefined
+        }
+        role={onMarkRead ? "button" : undefined}
         tabIndex={onMarkRead ? 0 : undefined}
       >
         <span className="notif-icon-wrap">
@@ -446,11 +732,18 @@ export function NotificationRow({
               }}
             >
               #{issue.id}
-            </button>{' '}
+            </button>{" "}
             <span className="font-normal">{issue.subject}</span>
           </span>
           <span className="notif-meta">
-            <Badge variant="status" className={cn('status-badge', statusClass(issue.status.name))} title={issue.status.name}>
+            <Badge
+              variant="status"
+              className={cn(
+                "status-badge",
+                resolveStatusBadgeClass(issue.status.id, issue.status.name, statusTones),
+              )}
+              title={issue.status.name}
+            >
               {issue.status.name}
             </Badge>
             <span className="notif-time">{timeLabel}</span>
@@ -492,10 +785,13 @@ export function RoleFilterBar({
             key={role}
             type="button"
             onClick={() => onChange(role)}
-            className={cn('popup-filter-pill', active && 'popup-filter-pill--active')}
+            className={cn(
+              "popup-filter-pill",
+              active && "popup-filter-pill--active",
+            )}
           >
             {labels[role]}
-            {count > 0 ? ` (${count})` : ''}
+            {count > 0 ? ` (${count})` : ""}
           </button>
         );
       })}

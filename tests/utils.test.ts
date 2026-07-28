@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { stripHtml } from '@/src/lib/utils';
+import {
+  formatAbsoluteTimestamp,
+  formatShortRelativeTime,
+  stripHtml,
+} from '@/src/lib/utils';
 
 describe('stripHtml', () => {
   it('removes tags and decodes basic entities', () => {
@@ -10,5 +14,33 @@ describe('stripHtml', () => {
   it('preserves line breaks from block elements', () => {
     expect(stripHtml('<p>Line one</p><p>Line two</p>')).toBe('Line one\nLine two');
     expect(stripHtml('First<br>Second')).toBe('First\nSecond');
+  });
+});
+
+describe('formatShortRelativeTime', () => {
+  const now = new Date('2026-07-28T12:00:00Z');
+
+  it('formats seconds and minutes', () => {
+    expect(formatShortRelativeTime(new Date('2026-07-28T11:59:30Z'), now)).toBe('30s ago');
+    expect(formatShortRelativeTime(new Date('2026-07-28T11:45:00Z'), now)).toBe('15m ago');
+  });
+
+  it('formats hours and days', () => {
+    expect(formatShortRelativeTime(new Date('2026-07-27T22:00:00Z'), now)).toBe('14h ago');
+    expect(formatShortRelativeTime(new Date('2026-07-27T12:00:00Z'), now)).toBe('24h ago');
+    expect(formatShortRelativeTime(new Date('2026-07-26T12:00:00Z'), now)).toBe('2d ago');
+  });
+
+  it('formats months and years', () => {
+    expect(formatShortRelativeTime(new Date('2026-05-28T12:00:00Z'), now)).toBe('2mo ago');
+    expect(formatShortRelativeTime(new Date('2024-07-28T12:00:00Z'), now)).toBe('2y ago');
+  });
+});
+
+describe('formatAbsoluteTimestamp', () => {
+  it('returns a non-empty localized string', () => {
+    const label = formatAbsoluteTimestamp(new Date('2026-07-27T22:05:00Z'));
+    expect(label.length).toBeGreaterThan(5);
+    expect(label).toMatch(/2026/);
   });
 });

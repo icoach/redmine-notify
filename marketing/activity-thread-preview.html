@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Activity threads — UI preview</title>
+  <style>
+    :root {
+      --blue: #1985ff;
+      --text: #1d2630;
+      --muted: #787c81;
+      --preview: #555;
+      --line: #edeff0;
+      --bg: #f4f6f8;
+      --white: #fff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: start center;
+      padding: 2rem 1rem;
+      background: #e8eaed;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+    }
+
+    .page {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .page h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .page p {
+      margin: 0 0 1rem;
+      font-size: 0.8125rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .popup {
+      width: 100%;
+      background: var(--white);
+      border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(29, 38, 48, 0.12);
+      overflow: hidden;
+      border: 1px solid #dde1e6;
+    }
+
+    .popup-tab-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0.75rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .popup-tabs {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .popup-tab {
+      border: 0;
+      background: transparent;
+      padding: 0.75rem 0;
+      font: inherit;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      cursor: default;
+    }
+
+    .popup-tab--active {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+    }
+
+    .popup-tab-actions {
+      display: flex;
+      gap: 0.25rem;
+      color: var(--muted);
+    }
+
+    .popup-tab-actions span {
+      display: grid;
+      place-items: center;
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+
+    .popup-list {
+      max-height: 560px;
+      overflow-y: auto;
+    }
+
+    /* —— Thread —— */
+    .notif-thread {
+      border-bottom: 1px solid var(--line);
+      background: var(--white);
+    }
+
+    .notif-thread--single {
+      background: var(--white);
+    }
+
+    .notif-thread-latest {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: start;
+      background: var(--white);
+    }
+
+    .notif-thread-latest:hover {
+      background: #fafbfc;
+    }
+
+    .notif-row-main {
+      display: grid;
+      min-width: 0;
+      grid-template-columns: auto 1fr;
+      align-items: start;
+      gap: 0.75rem;
+      padding: 0.875rem 0 0.875rem 1rem;
+      cursor: pointer;
+    }
+
+    .notif-icon-wrap {
+      position: relative;
+      flex-shrink: 0;
+      margin-top: 0.125rem;
+    }
+
+    .notif-unread-dot {
+      position: absolute;
+      top: -2px;
+      left: -2px;
+      z-index: 2;
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: var(--blue);
+      box-shadow: 0 0 0 2px #fff;
+    }
+
+    .notif-icon-box {
+      display: flex;
+      height: 2.25rem;
+      width: 2.25rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.5rem;
+      background: #f4f6f8;
+      color: var(--muted);
+    }
+
+    .notif-thread-count {
+      position: absolute;
+      right: -5px;
+      bottom: -5px;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.05rem;
+      min-width: 1.125rem;
+      height: 1.125rem;
+      padding: 0 0.25rem;
+      border: 0;
+      border-radius: 9999px;
+      background: #e8eaed;
+      box-shadow: 0 0 0 2px #fff;
+      font: inherit;
+      font-size: 0.625rem;
+      font-weight: 600;
+      line-height: 1;
+      color: #555;
+      cursor: pointer;
+    }
+
+    .notif-thread-count:hover {
+      background: #dce0e5;
+      color: #1d2630;
+    }
+
+    .notif-thread-count svg {
+      width: 8px;
+      height: 8px;
+      margin-right: -1px;
+      transition: transform 0.15s ease;
+    }
+
+    .notif-thread.is-collapsed .notif-thread-count svg {
+      transform: rotate(-90deg);
+    }
+
+    .notif-content { min-width: 0; }
+
+    .notif-title {
+      overflow: hidden;
+      font-size: 0.8125rem;
+      line-height: 1.35;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    .notif-issue-id {
+      font-weight: 600;
+      color: var(--blue);
+      text-decoration: none;
+    }
+
+    .notif-issue-id:hover { text-decoration: underline; }
+
+    .notif-preview {
+      display: -webkit-box;
+      overflow: hidden;
+      margin-top: 0.25rem;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      font-size: 0.75rem;
+      line-height: 1.35;
+      color: var(--preview);
+    }
+
+    .notif-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.375rem;
+      min-width: 0;
+    }
+
+    .notif-meta .notif-time {
+      margin-left: auto;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      max-width: 7rem;
+      align-items: center;
+      overflow: hidden;
+      border-radius: 0.375rem;
+      background: #e8f1ff;
+      padding: 0.1rem 0.4rem;
+      font-size: 0.6875rem;
+      font-weight: 500;
+      color: #3b6ea5;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-badge--new {
+      background: #e8f8ef;
+      color: #2f8a57;
+    }
+
+    .notif-author {
+      min-width: 0;
+      overflow: hidden;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .notif-time {
+      flex-shrink: 0;
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .notif-info-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      background: transparent;
+      padding: 0.875rem 1rem 0.875rem 0.5rem;
+      color: #c5c9ce;
+      cursor: pointer;
+    }
+
+    .notif-info-btn:hover { color: var(--blue); }
+
+    /* —— Compact older rows —— */
+    .notif-thread-older {
+      display: block;
+      border-top: 1px solid var(--line);
+    }
+
+    .notif-thread.is-collapsed .notif-thread-older {
+      display: none;
+    }
+
+    .notif-compact {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: start;
+      border-bottom: 1px solid var(--line);
+      background: #f7f9fb;
+      cursor: pointer;
+    }
+
+    .notif-compact:last-child {
+      border-bottom: 0;
+    }
+
+    .notif-compact:hover {
+      background: #f0f3f7;
+    }
+
+    .notif-compact-main {
+      min-width: 0;
+      padding: 0.5rem 0 0.5rem 3.75rem; /* align under content, past icon */
+    }
+
+    .notif-compact-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    .notif-compact-author {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      min-width: 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .notif-compact-author .name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .notif-compact-author .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--blue);
+      flex-shrink: 0;
+    }
+
+    .notif-compact-author .status-badge {
+      flex-shrink: 0;
+      max-width: 5.5rem;
+      padding: 0.05rem 0.3rem;
+      font-size: 0.625rem;
+    }
+
+    .notif-compact-time {
+      flex-shrink: 0;
+      font-size: 0.6875rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .notif-compact-preview {
+      margin-top: 0.125rem;
+      overflow: hidden;
+      font-size: 0.6875rem;
+      line-height: 1.35;
+      color: var(--muted);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .notif-compact .notif-info-btn {
+      padding: 0.5rem 1rem 0.5rem 0.5rem;
+    }
+
+    .popup-footer {
+      border-top: 1px solid var(--line);
+      padding: 0.4rem 0.75rem;
+      text-align: center;
+    }
+
+    .popup-footer a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.125rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #333;
+      text-decoration: none;
+    }
+
+    .popup-footer a:hover { color: var(--blue); }
+
+    .hint {
+      margin-top: 0.75rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .hint kbd {
+      display: inline-block;
+      padding: 0.05rem 0.35rem;
+      border-radius: 4px;
+      background: #fff;
+      border: 1px solid #cfd3d8;
+      font-size: 0.6875rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Activity threads — preview</h1>
+    <p>Seskupení notifikací nad stejným issue. Nejnovější plná, starší kompaktní. Klik na počet rozbalí/sbalí.</p>
+
+    <div class="popup">
+      <div class="popup-tab-bar">
+        <div class="popup-tabs">
+          <button class="popup-tab popup-tab--active" type="button">Activity</button>
+          <button class="popup-tab" type="button">My tasks</button>
+        </div>
+        <div class="popup-tab-actions" aria-hidden="true">
+          <span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </span>
+          <span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          </span>
+        </div>
+      </div>
+
+      <div class="popup-list">
+
+        <!-- Thread: 3 comments on #19430 -->
+        <article class="notif-thread" data-thread>
+          <div class="notif-thread-latest">
+            <div class="notif-row-main">
+              <span class="notif-icon-wrap">
+                <span class="notif-unread-dot" aria-hidden="true"></span>
+                <span class="notif-icon-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </span>
+                <button class="notif-thread-count" type="button" data-toggle aria-expanded="true" title="Toggle thread">
+                  2
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </span>
+              <span class="notif-content">
+                <span class="notif-title">
+                  <a class="notif-issue-id" href="#">#19430</a>
+                  Přestat servírovat zastaralé sitemaps na cs/th/hu
+                </span>
+                <span class="notif-preview">Já bych to nechal v klidu ležet, uvidíme, jak se s tím popasuje GSC, jestli to bude brát jako soft 404 nebo jako přesměrování.</span>
+                <span class="notif-meta">
+                  <span class="notif-author">Martin Staněk</span>
+                  <span class="status-badge">Konzultace</span>
+                  <span class="notif-time" title="27 Jul 2026, 22:05">14h ago</span>
+                </span>
+              </span>
+            </div>
+            <button class="notif-info-btn" type="button" aria-label="Open in Redmine">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            </button>
+          </div>
+
+          <div class="notif-thread-older">
+            <div class="notif-compact">
+              <div class="notif-compact-main">
+                <div class="notif-compact-head">
+                  <span class="notif-compact-author">
+                    <span class="dot" aria-hidden="true"></span>
+                    <span class="name">Michal Staněk</span>
+                    <span class="status-badge">Konzultace</span>
+                  </span>
+                  <span class="notif-compact-time" title="27 Jul 2026, 19:12">17h ago</span>
+                </div>
+                <div class="notif-compact-preview">Tak to by mělo fungovat. Já to chápu tak, že ty staré sitemapy se už neaktualizují a GSC…</div>
+              </div>
+              <button class="notif-info-btn" type="button" aria-label="Open in Redmine">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+              </button>
+            </div>
+
+            <div class="notif-compact">
+              <div class="notif-compact-main">
+                <div class="notif-compact-head">
+                  <span class="notif-compact-author">
+                    <span class="dot" aria-hidden="true"></span>
+                    <span class="name">Martin Staněk</span>
+                    <span class="status-badge status-badge--new">Nový</span>
+                  </span>
+                  <span class="notif-compact-time" title="27 Jul 2026, 17:40">19h ago</span>
+                </div>
+                <div class="notif-compact-preview">Já bych to nechal v klidu ležet, uvidíme, jak se s tím popasuje GSC, jestli to bude…</div>
+              </div>
+              <button class="notif-info-btn" type="button" aria-label="Open in Redmine">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Thread: single item (no stack) -->
+        <article class="notif-thread notif-thread--single" data-thread>
+          <div class="notif-thread-latest">
+            <div class="notif-row-main">
+              <span class="notif-icon-wrap">
+                <span class="notif-unread-dot" aria-hidden="true"></span>
+                <span class="notif-icon-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+                </span>
+              </span>
+              <span class="notif-content">
+                <span class="notif-title">
+                  <a class="notif-issue-id" href="#">#19388</a>
+                  Aktualizace robots.txt pro nové jazykové mutace
+                </span>
+                <span class="notif-preview">Hotovo na stagingu, prosím o review před deployem na produkci.</span>
+                <span class="notif-meta">
+                  <span class="notif-author">Jana Nováková</span>
+                  <span class="status-badge status-badge--new">Nový</span>
+                  <span class="notif-time" title="28 Jul 2026, 10:08">2h ago</span>
+                </span>
+              </span>
+            </div>
+            <button class="notif-info-btn" type="button" aria-label="Open in Redmine">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            </button>
+          </div>
+        </article>
+
+        <!-- Thread: 2 updates, collapsed by default to show toggle -->
+        <article class="notif-thread is-collapsed" data-thread>
+          <div class="notif-thread-latest">
+            <div class="notif-row-main">
+              <span class="notif-icon-wrap">
+                <span class="notif-icon-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </span>
+                <button class="notif-thread-count" type="button" data-toggle aria-expanded="false" title="Toggle thread">
+                  1
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </span>
+              <span class="notif-content">
+                <span class="notif-title">
+                  <a class="notif-issue-id" href="#">#19201</a>
+                  Přidat noindex na archivované kategorie
+                </span>
+                <span class="notif-preview">Nasazeno. Po reindexu by měly zmizet z výsledků.</span>
+                <span class="notif-meta">
+                  <span class="notif-author">Petr Dvořák</span>
+                  <span class="status-badge">Konzultace</span>
+                  <span class="notif-time" title="27 Jul 2026, 09:15">1d ago</span>
+                </span>
+              </span>
+            </div>
+            <button class="notif-info-btn" type="button" aria-label="Open in Redmine">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            </button>
+          </div>
+
+          <div class="notif-thread-older">
+            <div class="notif-compact">
+              <div class="notif-compact-main">
+                <div class="notif-compact-head">
+                  <span class="notif-compact-author">
+                    <span class="name">Eva Králová</span>
+                    <span class="status-badge">Řeší se</span>
+                  </span>
+                  <span class="notif-compact-time" title="26 Jul 2026, 14:30">2d ago</span>
+                </div>
+                <div class="notif-compact-preview">Issue updated</div>
+              </div>
+              <button class="notif-info-btn" type="button" aria-label="Open in Redmine">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+              </button>
+            </div>
+          </div>
+        </article>
+
+      </div>
+
+      <div class="popup-footer">
+        <a href="#">Show all notifications
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <p class="hint">Klikni na badge vpravo dole na ikonce (<kbd>2</kbd> / <kbd>1</kbd>) pro collapse/expand.</p>
+  </div>
+
+  <script>
+    document.querySelectorAll("[data-toggle]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const thread = btn.closest("[data-thread]");
+        const collapsed = thread.classList.toggle("is-collapsed");
+        btn.setAttribute("aria-expanded", String(!collapsed));
+      });
+    });
+  </script>
+</body>
+</html>

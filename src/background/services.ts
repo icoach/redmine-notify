@@ -7,6 +7,7 @@ import {
   mergeActivityEntries,
   trimActivityForInstance,
 } from '@/src/shared/domain/activity-tracker';
+import { autoAssignStatusTones, hasMissingStatusToneIds } from '@/src/shared/domain/status-tones';
 import {
   applyFollowedUpdatedOn,
   dropFollowedIssues,
@@ -69,6 +70,39 @@ function enqueueDetail(
 }
 
 const pollInFlight = new Map<string, Promise<{ ok: boolean; error?: string }>>();
+
+async function ensureInstanceStatusTones(
+  instance: RedmineInstance,
+  statusIds: Iterable<number>,
+): Promise<RedmineInstance> {
+  if (!hasMissingStatusToneIds(statusIds, instance.statusTones ?? {})) {
+    return instance;
+  }
+
+  const current = await storage.getInstance(instance.id);
+  if (!current) return instance;
+
+  const toneMap = current.statusTones ?? {};
+  if (!hasMissingStatusToneIds(statusIds, toneMap)) {
+    return current;
+  }
+
+  const parsed = parseWorkspaceUrl(current.url);
+  if (!parsed.ok) return current;
+
+  const missingHosts = await getMissingHostPatterns([parsed.url]);
+  if (missingHosts.length > 0) return current;
+
+  try {
+    const client = new RedmineApiClient({ url: parsed.url, apiKey: current.apiKey });
+    const metadata = await client.fetchMetadata();
+    const statusTones = autoAssignStatusTones(metadata.statuses, toneMap, { preserveOverrides: true });
+    const updated = await storage.patchInstanceStatusTones(instance.id, statusTones);
+    return updated ?? { ...current, statusTones };
+  } catch {
+    return current;
+  }
+}
 
 export async function refreshBadge(): Promise<void> {
   const { activity, readKeys, instances, pollStates } = await storage.getAppState();
@@ -246,16 +280,18 @@ async function pollInstanceInternal(instance: RedmineInstance): Promise<{ ok: bo
   const client = new RedmineApiClient({ url: parsed.url, apiKey: instance.apiKey });
   const readKeys = new Set(await storage.getReadKeys());
   let unread = await storage.getUnread();
+  let workingInstance = instance;
   const detailQueue = new Map<number, DetailQueueItem>();
   const followedByInstance = await storage.getFollowedIssues();
   let followed: FollowedIssue[] = followedByInstance[instance.id] ?? [];
+  const seenStatusIds = new Set<number>();
 
   try {
-    const rolesToPoll = getRolesToPoll(instance);
+    const rolesToPoll = getRolesToPoll(workingInstance);
     for (const role of rolesToPoll) {
-      const previousCached = await storage.getCachedIssues(instance.id, role);
+      const previousCached = await storage.getCachedIssues(workingInstance.id, role);
       const previousById = new Map(previousCached.map((item) => [item.issue.id, item.issue]));
-      const issues = await client.fetchIssues(role, instance.filters);
+      const issues = await client.fetchIssues(role, workingInstance.filters);
       const fetchedAt = new Date().toISOString();
       const currentIds = new Set(issues.map((issue) => issue.id));
 
@@ -276,14 +312,15 @@ async function pollInstanceInternal(instance: RedmineInstance): Promise<{ ok: bo
       }
 
       for (const issue of issues) {
+        seenStatusIds.add(issue.status.id);
         const previousUpdatedOn = previousById.get(issue.id)?.updatedOn;
         if (previousUpdatedOn === undefined || previousUpdatedOn !== issue.updatedOn) {
-          enqueueDetail(detailQueue, instance, { issue, role, previousUpdatedOn });
+          enqueueDetail(detailQueue, workingInstance, { issue, role, previousUpdatedOn });
         }
       }
 
       for (const entry of followed.filter((item) => item.role === role)) {
-        enqueueDetail(detailQueue, instance, {
+        enqueueDetail(detailQueue, workingInstance, {
           issue: stubIssueFromFollowed(entry),
           role,
           previousUpdatedOn: entry.previousUpdatedOn,
@@ -292,23 +329,29 @@ async function pollInstanceInternal(instance: RedmineInstance): Promise<{ ok: bo
       }
 
       const cached: CachedIssue[] = issues.map((issue) => ({
-        instanceId: instance.id,
+        instanceId: workingInstance.id,
         role,
         issue,
         fetchedAt,
       }));
-      await storage.setCachedIssues(instance.id, role, cached);
+      await storage.setCachedIssues(workingInstance.id, role, cached);
 
-      const roleUnread = computeUnreadEntries(instance.id, role, issues, readKeys);
+      const roleUnread = computeUnreadEntries(workingInstance.id, role, issues, readKeys);
       unread = mergeUnreadEntries(
-        unread.filter((entry) => !(entry.instanceId === instance.id && entry.role === role)),
+        unread.filter((entry) => !(entry.instanceId === workingInstance.id && entry.role === role)),
         roleUnread,
       );
     }
 
+    for (const item of detailQueue.values()) {
+      const statusId = item.issue.status.id;
+      if (statusId > 0) seenStatusIds.add(statusId);
+    }
+    workingInstance = await ensureInstanceStatusTones(workingInstance, seenStatusIds);
+
     const pollRoleSet = new Set(rolesToPoll);
     followed = followed.filter(
-      (entry) => pollRoleSet.has(entry.role) && isNotificationSource(instance, entry.role),
+      (entry) => pollRoleSet.has(entry.role) && isNotificationSource(workingInstance, entry.role),
     );
 
     const watermarks = await storage.getJournalWatermarks();
@@ -317,24 +360,24 @@ async function pollInstanceInternal(instance: RedmineInstance): Promise<{ ok: bo
       latestUpdatedOn,
       inaccessibleIssueIds,
       filterMismatchedIssueIds,
-    } = await collectIssueActivities(client, instance, detailQueue, watermarks);
+    } = await collectIssueActivities(client, workingInstance, detailQueue, watermarks);
     await storage.saveJournalWatermarks(watermarks);
 
-    const newActivities = filterNotificationActivities(instance, detectedActivities);
+    const newActivities = filterNotificationActivities(workingInstance, detectedActivities);
 
     followed = applyFollowedUpdatedOn(followed, latestUpdatedOn);
     followed = dropFollowedIssues(followed, [...inaccessibleIssueIds, ...filterMismatchedIssueIds]);
-    followedByInstance[instance.id] = followed;
+    followedByInstance[workingInstance.id] = followed;
     await storage.saveFollowedIssues(followedByInstance);
 
     let activity = mergeActivityEntries(await storage.getActivity(), newActivities);
-    activity = trimActivityForInstance(activity, instance.id);
+    activity = trimActivityForInstance(activity, workingInstance.id);
     // Keep stored activity aligned with current notification sources.
     activity = [
-      ...activity.filter((entry) => entry.instanceId !== instance.id),
+      ...activity.filter((entry) => entry.instanceId !== workingInstance.id),
       ...filterNotificationActivities(
-        instance,
-        activity.filter((entry) => entry.instanceId === instance.id),
+        workingInstance,
+        activity.filter((entry) => entry.instanceId === workingInstance.id),
       ),
     ];
     await storage.saveActivity(activity);
@@ -342,11 +385,11 @@ async function pollInstanceInternal(instance: RedmineInstance): Promise<{ ok: bo
     await storage.saveUnread(unread);
     await pruneStoredReadKeys();
     const settings = await storage.getGlobalSettings();
-    await showActivityNotifications(instance, newActivities, settings.maxNotificationsPerCycle);
+    await showActivityNotifications(workingInstance, newActivities, settings.maxNotificationsPerCycle);
     await storage.savePollState({
-      instanceId: instance.id,
+      instanceId: workingInstance.id,
       lastPollAt: new Date().toISOString(),
-      unreadCount: countUnread(unread, instance.id),
+      unreadCount: countUnread(unread, workingInstance.id),
     });
     return { ok: true };
   } catch (error) {

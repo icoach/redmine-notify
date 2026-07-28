@@ -1,4 +1,5 @@
 import type { FollowedIssue } from '../domain/followed-issues';
+import { sanitizeStatusTones } from '../domain/status-tones';
 import { sanitizeInstances } from '../domain/settings-validation';
 import type {
   ActivityEntry,
@@ -8,6 +9,7 @@ import type {
   InstancePollState,
   IssueRole,
   RedmineInstance,
+  StatusTone,
   UnreadEntry,
 } from '../domain/types';
 import { DEFAULT_GLOBAL_SETTINGS } from '../domain/types';
@@ -52,6 +54,23 @@ export class StorageRepository {
     if (index >= 0) instances[index] = instance;
     else instances.push(instance);
     await this.saveInstances(instances);
+  }
+
+  /** Merge status tones onto the latest stored instance (avoids clobbering concurrent saves). */
+  async patchInstanceStatusTones(
+    instanceId: string,
+    statusTones: Record<number, StatusTone>,
+  ): Promise<RedmineInstance | undefined> {
+    const instances = await this.getInstances();
+    const index = instances.findIndex((i) => i.id === instanceId);
+    if (index < 0) return undefined;
+
+    instances[index] = {
+      ...instances[index],
+      statusTones: sanitizeStatusTones(statusTones),
+    };
+    await this.saveInstances(instances);
+    return instances[index];
   }
 
   async deleteInstance(id: string): Promise<void> {

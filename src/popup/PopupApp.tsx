@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatDistanceToNow } from "date-fns";
-import { enUS } from "date-fns/locale";
 import {
-  ActivityRow,
+  ActivityThreadRow,
   NotificationsFooter,
   NotificationsHeader,
   PopupShell,
@@ -17,6 +15,7 @@ import { Skeleton } from "@/src/components/ui/card";
 import {
   countUnreadActivities,
   filterActivitiesForWorkspace,
+  groupActivitiesByIssue,
 } from "@/src/shared/domain/activity-tracker";
 import {
   orderIssuesByIds,
@@ -30,7 +29,11 @@ import type {
   PopupTab,
 } from "@/src/shared/domain/types";
 import { sendMessage } from "@/src/shared/messaging/protocol";
-import { stripHtml } from "@/src/lib/utils";
+import {
+  formatAbsoluteTimestamp,
+  formatShortRelativeTime,
+  stripHtml,
+} from "@/src/lib/utils";
 
 const COMPACT_LIMIT = 30;
 const TASK_SORT_ORDER = "created" as const;
@@ -43,6 +46,9 @@ export function PopupApp() {
   const [expanded, setExpanded] = useState(false);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [collapsedThreads, setCollapsedThreads] = useState<Set<string>>(
+    () => new Set(),
+  );
   const activityOrderRef = useRef<string[]>([]);
   const activityFingerprintRef = useRef("");
   const taskOrderRef = useRef<number[]>([]);
@@ -89,6 +95,8 @@ export function PopupApp() {
     );
   }, [state]);
 
+  const statusTones = activeInstance?.statusTones ?? {};
+
   const activeTab = state?.ui.activeTab ?? "activity";
   const readSet = useMemo(
     () => new Set(state?.readKeys ?? []),
@@ -131,12 +139,20 @@ export function PopupApp() {
 
     if (!search.trim()) return ordered;
     const q = search.toLowerCase();
-    return ordered.filter(
-      (entry) =>
-        entry.issueSubject.toLowerCase().includes(q) ||
-        stripHtml(entry.message).toLowerCase().includes(q) ||
-        String(entry.issueId).includes(q) ||
-        entry.userName.toLowerCase().includes(q),
+    const matchingIssues = new Set(
+      ordered
+        .filter(
+          (entry) =>
+            entry.issueSubject.toLowerCase().includes(q) ||
+            stripHtml(entry.message).toLowerCase().includes(q) ||
+            String(entry.issueId).includes(q) ||
+            entry.userName.toLowerCase().includes(q) ||
+            entry.statusName.toLowerCase().includes(q),
+        )
+        .map((entry) => `${entry.instanceId}:${entry.issueId}`),
+    );
+    return ordered.filter((entry) =>
+      matchingIssues.has(`${entry.instanceId}:${entry.issueId}`),
     );
   }, [workspaceActivity, activityFingerprint, search]);
 
@@ -183,11 +199,22 @@ export function PopupApp() {
     );
   }, [state, activeInstance, enabledRoles]);
 
-  const visibleActivities = expanded
-    ? activities
-    : activities.slice(0, COMPACT_LIMIT);
+  const threads = useMemo(
+    () => groupActivitiesByIssue(activities),
+    [activities],
+  );
+  const visibleThreads = expanded ? threads : threads.slice(0, COMPACT_LIMIT);
   const visibleTasks = expanded ? tasks : tasks.slice(0, COMPACT_LIMIT);
-  const listCount = activeTab === "activity" ? activities.length : tasks.length;
+  const listCount = activeTab === "activity" ? threads.length : tasks.length;
+
+  const toggleThread = (threadKey: string) => {
+    setCollapsedThreads((prev) => {
+      const next = new Set(prev);
+      if (next.has(threadKey)) next.delete(threadKey);
+      else next.add(threadKey);
+      return next;
+    });
+  };
 
   const totalUnread = useMemo(() => {
     if (!state || !activeInstance) return 0;
@@ -365,27 +392,28 @@ export function PopupApp() {
 
       <div className="popup-list">
         {activeTab === "activity" ? (
-          visibleActivities.length === 0 ? (
+          visibleThreads.length === 0 ? (
             <p className="popup-empty">{t("app.noActivity")}</p>
           ) : (
-            visibleActivities.map((entry) => (
-              <ActivityRow
-                key={entry.key}
-                entry={entry}
-                timeLabel={formatDistanceToNow(new Date(entry.createdOn), {
-                  addSuffix: true,
-                  locale: enUS,
-                })}
-                unread={!readSet.has(entry.key)}
+            visibleThreads.map((thread) => (
+              <ActivityThreadRow
+                key={thread.key}
+                thread={thread}
+                collapsed={collapsedThreads.has(thread.key)}
+                onToggle={() => toggleThread(thread.key)}
+                isUnread={(key) => !readSet.has(key)}
+                timeLabel={(entry) =>
+                  formatShortRelativeTime(new Date(entry.createdOn))
+                }
+                timeTitle={(entry) =>
+                  formatAbsoluteTimestamp(new Date(entry.createdOn))
+                }
                 updateLabel={t("app.issueUpdated")}
-                onOpenInRedmine={() =>
+                onOpenInRedmine={(entry) =>
                   void openInRedmine(entry.instanceId, entry.issueId, entry.key)
                 }
-                onMarkRead={
-                  !readSet.has(entry.key)
-                    ? () => void handleMarkActivityRead(entry)
-                    : undefined
-                }
+                onMarkRead={(entry) => void handleMarkActivityRead(entry)}
+                statusTones={statusTones}
               />
             ))
           )
@@ -417,6 +445,7 @@ export function PopupApp() {
                   issue={issue}
                   typeLabel={t("app.openInRedmine")}
                   onOpenInRedmine={() => void openTaskInRedmine(issue)}
+                  statusTones={statusTones}
                 />
               ))
             )}

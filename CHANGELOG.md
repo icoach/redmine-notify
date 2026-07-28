@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.5] - 2026-07-28
+
+### Added
+- Activity threads in the popup: multiple updates on the same issue collapse into one row with expandable older entries
+- Status badge colors mapped per workspace via Redmine `issue_statuses` API (`statusId` → tone), with auto-assign on connect
+- Options section **Status colors** to override tone per status and reset to auto
+- Popup E2E harness (`pnpm e2e:popup`) with fixture data for manual pre-release testing
+
+### Changed
+- Activity row meta order: author → status → time; compact relative times with absolute tooltip
+- Status styling uses stable CSS tone classes instead of Tailwind literals generated from status names
+
+### Fixed
+- Status badges could render uncolored when Tailwind did not emit dynamic utility classes
+- Background poll no longer fetches issue statuses on every cycle when followed-issue stubs use placeholder `statusId` 0
+- Poll backfill of status tones patches only `statusTones` on the latest stored instance, avoiding overwrite of concurrent settings saves
+
 ## [0.1.4] - 2026-07-24
 
 ### Changed

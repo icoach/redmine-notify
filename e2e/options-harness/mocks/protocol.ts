@@ -6,6 +6,7 @@ import type {
   RedmineTracker,
 } from '@/src/shared/domain/types';
 import { DEFAULT_GLOBAL_SETTINGS } from '@/src/shared/domain/types';
+import { autoAssignStatusTones } from '@/src/shared/domain/status-tones';
 
 const MOCK_STATUSES: RedmineStatus[] = [
   { id: 1, name: 'New', isClosed: false },
@@ -43,6 +44,7 @@ const seedInstance: RedmineInstance = {
     assigned: true,
     watched: false,
   },
+  statusTones: autoAssignStatusTones(MOCK_STATUSES),
 };
 
 const INSTANCES_KEY = '__e2e_instances';

@@ -1,6 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { detectActivitiesForIssue } from '@/src/shared/domain/activity-tracker';
-import type { NormalizedIssue } from '@/src/shared/domain/types';
+import {
+  detectActivitiesForIssue,
+  groupActivitiesByIssue,
+} from '@/src/shared/domain/activity-tracker';
+import type { ActivityEntry, NormalizedIssue } from '@/src/shared/domain/types';
+
+function activity(
+  partial: Pick<ActivityEntry, 'key' | 'issueId' | 'createdOn'> &
+    Partial<ActivityEntry>,
+): ActivityEntry {
+  return {
+    instanceId: 'inst',
+    role: 'assigned',
+    kind: 'comment',
+    userName: 'User',
+    message: 'Hi',
+    issueSubject: 'Subject',
+    trackerName: 'Bug',
+    statusName: 'New',
+    statusId: 1,
+    ...partial,
+  };
+}
 
 const issue = (updatedOn: string): NormalizedIssue => ({
   id: 1,
@@ -131,5 +152,24 @@ describe('activity-tracker', () => {
     expect(result.activities).toHaveLength(1);
     expect(result.activities[0].kind).toBe('update');
     expect(result.activities[0].userName).toBe('Michal');
+  });
+
+  it('groups activities by issue with latest first and first-seen thread order', () => {
+    const entries = [
+      activity({ key: 'a', issueId: 10, createdOn: '2026-07-28T12:00:00Z' }),
+      activity({ key: 'b', issueId: 20, createdOn: '2026-07-28T11:00:00Z' }),
+      activity({ key: 'c', issueId: 10, createdOn: '2026-07-28T10:00:00Z' }),
+      activity({ key: 'd', issueId: 10, createdOn: '2026-07-28T09:00:00Z' }),
+    ];
+
+    const threads = groupActivitiesByIssue(entries);
+
+    expect(threads).toHaveLength(2);
+    expect(threads[0].key).toBe('inst:10');
+    expect(threads[0].latest.key).toBe('a');
+    expect(threads[0].older.map((e) => e.key)).toEqual(['c', 'd']);
+    expect(threads[1].key).toBe('inst:20');
+    expect(threads[1].latest.key).toBe('b');
+    expect(threads[1].older).toHaveLength(0);
   });
 });

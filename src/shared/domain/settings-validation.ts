@@ -1,5 +1,6 @@
 import type { GlobalSettings, IssueRole, RedmineInstance, RoleConfig } from './types';
 import { DEFAULT_GLOBAL_SETTINGS, DEFAULT_NOTIFICATION_SOURCES, DEFAULT_ROLE_CONFIGS } from './types';
+import { sanitizeStatusTones } from './status-tones';
 
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
   const n = typeof value === 'number' ? value : Number(value);
@@ -56,6 +57,7 @@ export function sanitizeInstance(instance: RedmineInstance): RedmineInstance {
         legacyWatched ??
         DEFAULT_NOTIFICATION_SOURCES.watched,
     },
+    statusTones: sanitizeStatusTones(instance.statusTones),
   };
 }
 

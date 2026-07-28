@@ -1,7 +1,7 @@
 {
   "name": "redmine-notify",
   "description": "Multi-instance Redmine notification center and task inbox",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "license": "MIT",
   "author": "Martin Stanek <info@martinstanek.cz>",
   "repository": {
@@ -24,6 +24,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e:options": "vite --config e2e/options-harness/vite.config.ts",
+    "e2e:popup": "vite --config e2e/popup-harness/vite.config.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "postinstall": "wxt prepare"
