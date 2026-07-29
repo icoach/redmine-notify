@@ -13,6 +13,7 @@ import { parseWorkspaceUrl } from '@/src/lib/url-validation';
 import { RedmineApiClient } from '@/src/shared/api/redmine-client';
 import { sanitizeGlobalSettings, sanitizeInstances } from '@/src/shared/domain/settings-validation';
 import { onMessage } from '@/src/shared/messaging/protocol';
+import { createDesktopNotification } from '@/src/shared/notifications/desktop';
 import { getMissingHostPatterns } from '@/src/shared/permissions/host-access';
 import { storage } from '@/src/shared/storage/repository';
 import type { RedmineInstance } from '@/src/shared/domain/types';
@@ -138,6 +139,17 @@ export default defineBackground(() => {
   onMessage('OPEN_ISSUE', async ({ data }) => {
     await openIssue(data.instanceId, data.issueId);
     return { ok: true };
+  });
+
+  onMessage('TEST_DESKTOP_NOTIFICATION', async ({ data }) => {
+    const result = await createDesktopNotification({
+      title: data.title,
+      message: data.message,
+      notificationId: `redmine-notify:test:${Date.now()}`,
+      requireInteraction: true,
+    });
+    if (!result.ok) return { ok: false, error: result.error };
+    return { ok: true, notificationId: result.notificationId };
   });
 
   void bootstrapBackground();

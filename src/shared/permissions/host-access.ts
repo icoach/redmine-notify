@@ -33,13 +33,85 @@ export async function requestHostPermissions(
   return { ok: true };
 }
 
+export type DesktopNotificationDenialReason = 'missing_permission' | 'level_denied';
+
+export type DesktopNotificationLevel = 'granted' | 'denied' | 'unavailable';
+
+export type DesktopNotificationAccess =
+  | { ok: true }
+  | { ok: false; reason: DesktopNotificationDenialReason };
+
+export type DesktopNotificationStatus = {
+  optionalPermission: boolean;
+  level: DesktopNotificationLevel;
+  canShow: boolean;
+  reason?: DesktopNotificationDenialReason;
+};
+
+/** Optional `notifications` permission only (not Chrome notification level). */
 export async function hasNotificationPermission(): Promise<boolean> {
   return chrome.permissions.contains({ permissions: ['notifications'] });
 }
 
+/**
+ * Detailed desktop-notification capability for UI diagnostics.
+ * Optional permission granted AND chrome.notifications level is `granted`.
+ */
+export async function getDesktopNotificationStatus(): Promise<DesktopNotificationStatus> {
+  const optionalPermission = await hasNotificationPermission();
+  if (!optionalPermission) {
+    return {
+      optionalPermission: false,
+      level: 'unavailable',
+      canShow: false,
+      reason: 'missing_permission',
+    };
+  }
+
+  const getLevel = chrome.notifications?.getPermissionLevel;
+  if (!getLevel) {
+    return {
+      optionalPermission: true,
+      level: 'unavailable',
+      canShow: false,
+      reason: 'missing_permission',
+    };
+  }
+
+  const level = await getLevel();
+  if (level !== 'granted') {
+    return {
+      optionalPermission: true,
+      level: 'denied',
+      canShow: false,
+      reason: 'level_denied',
+    };
+  }
+
+  return { optionalPermission: true, level: 'granted', canShow: true };
+}
+
+export async function getDesktopNotificationAccess(): Promise<DesktopNotificationAccess> {
+  const status = await getDesktopNotificationStatus();
+  if (status.canShow) return { ok: true };
+  return { ok: false, reason: status.reason ?? 'missing_permission' };
+}
+
+export async function canShowDesktopNotifications(): Promise<boolean> {
+  return (await getDesktopNotificationStatus()).canShow;
+}
+
 export async function requestNotificationPermission(): Promise<boolean> {
-  if (await hasNotificationPermission()) return true;
-  return chrome.permissions.request({ permissions: ['notifications'] });
+  const current = await getDesktopNotificationAccess();
+  if (current.ok) return true;
+
+  if (current.reason === 'missing_permission') {
+    const granted = await chrome.permissions.request({ permissions: ['notifications'] });
+    if (!granted) return false;
+  }
+
+  // Re-check optional permission + notification level after the prompt.
+  return canShowDesktopNotifications();
 }
 
 export async function removeNotificationPermission(): Promise<void> {

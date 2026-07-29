@@ -33,7 +33,10 @@ import type {
   NormalizedIssue,
   RedmineInstance,
 } from '@/src/shared/domain/types';
-import { getMissingHostPatterns, hasNotificationPermission } from '@/src/shared/permissions/host-access';
+import {
+  canShowDesktopNotifications,
+  getMissingHostPatterns,
+} from '@/src/shared/permissions/host-access';
 import { storage } from '@/src/shared/storage/repository';
 import { isPopupOpen, resetPopupSession } from '@/src/shared/storage/popup-session';
 
@@ -145,7 +148,7 @@ export async function showActivityNotifications(
   maxCount: number,
 ): Promise<void> {
   if (!instance.notifications.enabled) return;
-  if (!(await hasNotificationPermission())) return;
+  if (!(await canShowDesktopNotifications())) return;
 
   const lastNotifiedJournal = await storage.getLastNotifiedJournal();
   const instanceJournalNotified = lastNotifiedJournal[instance.id] ?? {};

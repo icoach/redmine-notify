@@ -88,6 +88,17 @@ export const en = {
     maxNotifications: "Max notifications / cycle",
     maxNotificationsHint:
       "Limits how many desktop notifications are shown after each background sync while the popup is closed. Any extra activity still appears in the Activity tab.",
+    notificationBadgeAllowed: "Allowed",
+    notificationBadgeBlocked: "Blocked",
+    notificationBadgeChecking: "Checking…",
+    notificationChromeHint:
+      "If blocked, open chrome://settings/content/notifications and allow Redmine Notify. On macOS also enable Google Chrome and Google Chrome Helper (Alerts) in System Settings → Notifications.",
+    testNotification: "Test notification",
+    testNotificationTesting: "Testing…",
+    testNotificationTitle: "Redmine Notify",
+    testNotificationMessage: "Desktop notifications are working.",
+    testNotificationSent: "Test notification sent.",
+    testNotificationFailed: "Could not send a test notification.",
     connectionOk: "Connection OK",
     connected: "Connected",
     connectionFailed: "Connection failed",

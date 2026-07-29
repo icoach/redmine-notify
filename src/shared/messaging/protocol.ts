@@ -43,6 +43,11 @@ export interface ProtocolMap {
   };
   OPEN_OPTIONS: () => { ok: boolean };
   OPEN_ISSUE: (data: { instanceId: string; issueId: number }) => { ok: boolean };
+  TEST_DESKTOP_NOTIFICATION: (data: { title: string; message: string }) => {
+    ok: boolean;
+    notificationId?: string;
+    error?: 'permission_denied' | 'create_failed' | 'not_visible';
+  };
 }
 
 export const { sendMessage, onMessage } = defineExtensionMessaging<ProtocolMap>();

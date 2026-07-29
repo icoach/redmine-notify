@@ -112,6 +112,11 @@ type MessageMap = {
   SAVE_GLOBAL_SETTINGS: (data: { settings: GlobalSettings }) => { ok: boolean };
   SAVE_UI: () => { ok: boolean };
   INSTANCES_UPDATED: () => { ok: boolean };
+  TEST_DESKTOP_NOTIFICATION: (data: { title: string; message: string }) => {
+    ok: boolean;
+    notificationId?: string;
+    error?: 'permission_denied' | 'create_failed' | 'not_visible';
+  };
 };
 
 export async function sendMessage<T extends keyof MessageMap>(
@@ -144,6 +149,8 @@ export async function sendMessage<T extends keyof MessageMap>(
     case 'SAVE_UI':
     case 'INSTANCES_UPDATED':
       return { ok: true } as ReturnType<MessageMap[T]>;
+    case 'TEST_DESKTOP_NOTIFICATION':
+      return { ok: true, notificationId: 'e2e-test' } as ReturnType<MessageMap[T]>;
     default:
       throw new Error(`Unhandled harness message: ${String(type)}`);
   }
