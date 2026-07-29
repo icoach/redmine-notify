@@ -155,6 +155,16 @@ export type ActivityThread = {
   older: ActivityEntry[];
 };
 
+function activityToThread(entry: ActivityEntry): ActivityThread {
+  return {
+    key: entry.key,
+    issueId: entry.issueId,
+    instanceId: entry.instanceId,
+    latest: entry,
+    older: [],
+  };
+}
+
 /** Group a chronologically ordered activity list into issue threads (first-seen order). */
 export function groupActivitiesByIssue(activities: ActivityEntry[]): ActivityThread[] {
   const groups = new Map<string, ActivityEntry[]>();
@@ -185,4 +195,13 @@ export function groupActivitiesByIssue(activities: ActivityEntry[]): ActivityThr
       older,
     };
   });
+}
+
+/** Group activities into threads, or one thread per entry when grouping is disabled. */
+export function groupActivities(
+  activities: ActivityEntry[],
+  groupByIssue: boolean,
+): ActivityThread[] {
+  if (groupByIssue) return groupActivitiesByIssue(activities);
+  return activities.map(activityToThread);
 }

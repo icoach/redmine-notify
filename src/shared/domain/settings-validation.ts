@@ -56,6 +56,8 @@ export function sanitizeInstance(instance: RedmineInstance): RedmineInstance {
         instance.notifications?.watched ??
         legacyWatched ??
         DEFAULT_NOTIFICATION_SOURCES.watched,
+      groupByIssue:
+        instance.notifications?.groupByIssue ?? DEFAULT_NOTIFICATION_SOURCES.groupByIssue,
     },
     statusTones: sanitizeStatusTones(instance.statusTones),
   };

@@ -40,6 +40,7 @@ export interface RedmineInstance {
     enabled: boolean;
     assigned: boolean;
     watched: boolean;
+    groupByIssue: boolean;
   };
   statusTones: Record<number, StatusTone>;
 }
@@ -158,6 +159,7 @@ export const DEFAULT_NOTIFICATION_SOURCES = {
   enabled: true,
   assigned: true,
   watched: false,
+  groupByIssue: true,
 } as const;
 
 export function createDefaultInstance(partial?: Partial<RedmineInstance>): RedmineInstance {

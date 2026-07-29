@@ -43,6 +43,7 @@ const seedInstance: RedmineInstance = {
     enabled: true,
     assigned: true,
     watched: false,
+    groupByIssue: true,
   },
   statusTones: autoAssignStatusTones(MOCK_STATUSES),
 };

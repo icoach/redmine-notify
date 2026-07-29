@@ -543,6 +543,21 @@ export function OptionsApp() {
                 onCheckedChange={(v) => void handleDesktopNotificationsChange(v)}
               />
             </div>
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <span>{t('options.groupByIssue')}</span>
+                <p className="text-xs text-[#787c81]">{t('options.groupByIssueHint')}</p>
+              </div>
+              <Switch
+                checked={draft.notifications.groupByIssue}
+                onCheckedChange={(v) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    notifications: { ...prev.notifications, groupByIssue: v },
+                  }))
+                }
+              />
+            </div>
             <div className="grid gap-2 md:grid-cols-2">
               <div>
                 <Label htmlFor="interval">{t('options.pollInterval')}</Label>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   detectActivitiesForIssue,
+  groupActivities,
   groupActivitiesByIssue,
 } from '@/src/shared/domain/activity-tracker';
 import type { ActivityEntry, NormalizedIssue } from '@/src/shared/domain/types';
@@ -171,5 +172,19 @@ describe('activity-tracker', () => {
     expect(threads[1].key).toBe('inst:20');
     expect(threads[1].latest.key).toBe('b');
     expect(threads[1].older).toHaveLength(0);
+  });
+
+  it('returns one thread per entry when grouping is disabled', () => {
+    const entries = [
+      activity({ key: 'a', issueId: 10, createdOn: '2026-07-28T12:00:00Z' }),
+      activity({ key: 'b', issueId: 20, createdOn: '2026-07-28T11:00:00Z' }),
+      activity({ key: 'c', issueId: 10, createdOn: '2026-07-28T10:00:00Z' }),
+    ];
+
+    const threads = groupActivities(entries, false);
+
+    expect(threads).toHaveLength(3);
+    expect(threads.map((thread) => thread.key)).toEqual(['a', 'b', 'c']);
+    expect(threads.every((thread) => thread.older.length === 0)).toBe(true);
   });
 });

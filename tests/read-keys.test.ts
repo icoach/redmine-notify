@@ -11,7 +11,8 @@ const instance: RedmineInstance = {
   pollIntervalMin: 5,
   roles: [{ role: 'assigned', enabled: true }],
   filters: { statusIds: [], trackerIds: [], limit: 50 },
-  notifications: { enabled: true, assigned: true, watched: false },
+  notifications: { enabled: true, assigned: true, watched: false, groupByIssue: true },
+  statusTones: {},
 };
 
 describe('read-keys', () => {

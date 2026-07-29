@@ -76,7 +76,8 @@ describe('unread-tracker', () => {
         { role: 'reported', enabled: true },
       ],
       filters: { statusIds: [], trackerIds: [], limit: 50 },
-      notifications: { enabled: true, assigned: true, watched: false },
+      notifications: { enabled: true, assigned: true, watched: false, groupByIssue: true },
+      statusTones: {},
     }];
     const cache: Record<string, CachedIssue[]> = {
       'inst:assigned': [{ instanceId: 'inst', role: 'assigned', issue: issue(1, 't1'), fetchedAt: 'now' }],

@@ -15,7 +15,7 @@ import { Skeleton } from "@/src/components/ui/card";
 import {
   countUnreadActivities,
   filterActivitiesForWorkspace,
-  groupActivitiesByIssue,
+  groupActivities,
 } from "@/src/shared/domain/activity-tracker";
 import {
   orderIssuesByIds,
@@ -200,8 +200,8 @@ export function PopupApp() {
   }, [state, activeInstance, enabledRoles]);
 
   const threads = useMemo(
-    () => groupActivitiesByIssue(activities),
-    [activities],
+    () => groupActivities(activities, activeInstance?.notifications.groupByIssue ?? true),
+    [activities, activeInstance?.notifications.groupByIssue],
   );
   const visibleThreads = expanded ? threads : threads.slice(0, COMPACT_LIMIT);
   const visibleTasks = expanded ? tasks : tasks.slice(0, COMPACT_LIMIT);

@@ -16,7 +16,7 @@ describe('workspace-roles', () => {
         { role: 'reported', enabled: true },
         { role: 'watched', enabled: false },
       ],
-      notifications: { enabled: true, assigned: false, watched: true },
+      notifications: { enabled: true, assigned: false, watched: true, groupByIssue: true },
     });
 
     expect(getEnabledTabRoles(instance)).toEqual(['assigned', 'reported']);
@@ -28,7 +28,7 @@ describe('workspace-roles', () => {
 
   it('filters activities to notification sources only', () => {
     const instance = createDefaultInstance({
-      notifications: { enabled: true, assigned: true, watched: false },
+      notifications: { enabled: true, assigned: true, watched: false, groupByIssue: true },
     });
 
     const filtered = filterNotificationActivities(instance, [
@@ -47,7 +47,7 @@ describe('workspace-roles', () => {
         { role: 'reported', enabled: true },
         { role: 'watched', enabled: false },
       ],
-      notifications: { enabled: true, assigned: true, watched: false },
+      notifications: { enabled: true, assigned: true, watched: false, groupByIssue: true },
     });
 
     expect(preferNotificationSourceRole(instance, 'reported', 'assigned')).toBe('assigned');
