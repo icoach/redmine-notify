@@ -46,9 +46,10 @@ export function PopupApp() {
   const [expanded, setExpanded] = useState(false);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [collapsedThreads, setCollapsedThreads] = useState<Set<string>>(
-    () => new Set(),
-  );
+  /** User toggles only; missing key → use collapseGrouped default. */
+  const [threadCollapseOverrides, setThreadCollapseOverrides] = useState<
+    Record<string, boolean>
+  >({});
   const activityOrderRef = useRef<string[]>([]);
   const activityFingerprintRef = useRef("");
   const taskOrderRef = useRef<number[]>([]);
@@ -199,21 +200,32 @@ export function PopupApp() {
     );
   }, [state, activeInstance, enabledRoles]);
 
+  const groupByIssue = activeInstance?.notifications.groupByIssue ?? true;
+  const collapseGrouped = activeInstance?.notifications.collapseGrouped ?? true;
+
+  useEffect(() => {
+    setThreadCollapseOverrides({});
+  }, [activeInstance?.id, collapseGrouped, groupByIssue]);
+
   const threads = useMemo(
-    () => groupActivities(activities, activeInstance?.notifications.groupByIssue ?? true),
-    [activities, activeInstance?.notifications.groupByIssue],
+    () => groupActivities(activities, groupByIssue),
+    [activities, groupByIssue],
   );
   const visibleThreads = expanded ? threads : threads.slice(0, COMPACT_LIMIT);
   const visibleTasks = expanded ? tasks : tasks.slice(0, COMPACT_LIMIT);
   const listCount = activeTab === "activity" ? threads.length : tasks.length;
 
-  const toggleThread = (threadKey: string) => {
-    setCollapsedThreads((prev) => {
-      const next = new Set(prev);
-      if (next.has(threadKey)) next.delete(threadKey);
-      else next.add(threadKey);
-      return next;
-    });
+  const isThreadCollapsed = (threadKey: string, hasOlder: boolean) => {
+    if (!hasOlder) return false;
+    if (threadKey in threadCollapseOverrides) return threadCollapseOverrides[threadKey];
+    return collapseGrouped;
+  };
+
+  const toggleThread = (threadKey: string, currentlyCollapsed: boolean) => {
+    setThreadCollapseOverrides((prev) => ({
+      ...prev,
+      [threadKey]: !currentlyCollapsed,
+    }));
   };
 
   const totalUnread = useMemo(() => {
@@ -395,27 +407,33 @@ export function PopupApp() {
           visibleThreads.length === 0 ? (
             <p className="popup-empty">{t("app.noActivity")}</p>
           ) : (
-            visibleThreads.map((thread) => (
-              <ActivityThreadRow
-                key={thread.key}
-                thread={thread}
-                collapsed={collapsedThreads.has(thread.key)}
-                onToggle={() => toggleThread(thread.key)}
-                isUnread={(key) => !readSet.has(key)}
-                timeLabel={(entry) =>
-                  formatShortRelativeTime(new Date(entry.createdOn))
-                }
-                timeTitle={(entry) =>
-                  formatAbsoluteTimestamp(new Date(entry.createdOn))
-                }
-                updateLabel={t("app.issueUpdated")}
-                onOpenInRedmine={(entry) =>
-                  void openInRedmine(entry.instanceId, entry.issueId, entry.key)
-                }
-                onMarkRead={(entry) => void handleMarkActivityRead(entry)}
-                statusTones={statusTones}
-              />
-            ))
+            visibleThreads.map((thread) => {
+              const collapsed = isThreadCollapsed(
+                thread.key,
+                thread.older.length > 0,
+              );
+              return (
+                <ActivityThreadRow
+                  key={thread.key}
+                  thread={thread}
+                  collapsed={collapsed}
+                  onToggle={() => toggleThread(thread.key, collapsed)}
+                  isUnread={(key) => !readSet.has(key)}
+                  timeLabel={(entry) =>
+                    formatShortRelativeTime(new Date(entry.createdOn))
+                  }
+                  timeTitle={(entry) =>
+                    formatAbsoluteTimestamp(new Date(entry.createdOn))
+                  }
+                  updateLabel={t("app.issueUpdated")}
+                  onOpenInRedmine={(entry) =>
+                    void openInRedmine(entry.instanceId, entry.issueId, entry.key)
+                  }
+                  onMarkRead={(entry) => void handleMarkActivityRead(entry)}
+                  statusTones={statusTones}
+                />
+              );
+            })
           )
         ) : (
           <>

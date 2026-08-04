@@ -37,13 +37,15 @@ describe('settings-validation', () => {
     expect(instance.notifications.watched).toBe(true);
   });
 
-  it('defaults groupByIssue to true when missing', () => {
+  it('defaults groupByIssue and collapseGrouped to true when missing', () => {
     const raw = createDefaultInstance();
     const legacy = {
       ...raw,
       notifications: { enabled: true, assigned: true, watched: false },
     } as unknown as RedmineInstance;
 
-    expect(sanitizeInstance(legacy).notifications.groupByIssue).toBe(true);
+    const notifications = sanitizeInstance(legacy).notifications;
+    expect(notifications.groupByIssue).toBe(true);
+    expect(notifications.collapseGrouped).toBe(true);
   });
 });

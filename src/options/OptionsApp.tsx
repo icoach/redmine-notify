@@ -558,6 +558,23 @@ export function OptionsApp() {
                 }
               />
             </div>
+            {draft.notifications.groupByIssue && (
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <span>{t('options.collapseGrouped')}</span>
+                  <p className="text-xs text-[#787c81]">{t('options.collapseGroupedHint')}</p>
+                </div>
+                <Switch
+                  checked={draft.notifications.collapseGrouped}
+                  onCheckedChange={(v) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      notifications: { ...prev.notifications, collapseGrouped: v },
+                    }))
+                  }
+                />
+              </div>
+            )}
             <div className="grid gap-2 md:grid-cols-2">
               <div>
                 <Label htmlFor="interval">{t('options.pollInterval')}</Label>

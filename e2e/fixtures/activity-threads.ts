@@ -32,6 +32,7 @@ export const demoInstance: RedmineInstance = {
     assigned: true,
     watched: false,
     groupByIssue: true,
+    collapseGrouped: true,
   },
   statusTones: autoAssignStatusTones(DEMO_STATUSES),
 };

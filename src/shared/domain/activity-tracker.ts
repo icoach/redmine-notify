@@ -187,6 +187,8 @@ export function groupActivitiesByIssue(activities: ActivityEntry[]): ActivityThr
       (a, b) => new Date(b.createdOn).getTime() - new Date(a.createdOn).getTime(),
     );
     const [latest, ...older] = sorted;
+    // Single-item groups render as ungrouped rows (no collapse chrome).
+    if (older.length === 0) return activityToThread(latest);
     return {
       key,
       issueId: latest.issueId,

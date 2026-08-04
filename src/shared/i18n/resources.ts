@@ -86,6 +86,9 @@ export const en = {
     groupByIssue: "Group activity by issue",
     groupByIssueHint:
       "When on, updates for the same issue are stacked into a thread. When off, each update is shown separately.",
+    collapseGrouped: "Collapse grouped notifications",
+    collapseGroupedHint:
+      "When on, issue threads start collapsed. Single updates are always shown ungrouped.",
     globalSettings: "Global settings",
     locale: "Language",
     maxNotifications: "Max notifications / cycle",
@@ -95,7 +98,15 @@ export const en = {
     notificationBadgeBlocked: "Blocked",
     notificationBadgeChecking: "Checking…",
     notificationChromeHint:
-      "If blocked, open chrome://settings/content/notifications and allow Redmine Notify. On macOS also enable Google Chrome and Google Chrome Helper (Alerts) in System Settings → Notifications.",
+      "If blocked, open chrome://settings/content/notifications and allow Redmine Notify.",
+    notificationOsHintWin:
+      "On Windows, also turn on Google Chrome in Settings → System → Notifications, and disable Do Not Disturb / Focus assist if alerts are silenced.",
+    notificationOsHintMac:
+      "On macOS, also enable Google Chrome and Google Chrome Helper (Alerts) in System Settings → Notifications.",
+    notificationOsHintLinux:
+      "On Linux, also allow notifications for Google Chrome in your desktop environment notification settings.",
+    notificationOsHintCros:
+      "On ChromeOS, also allow notifications for Chrome in Settings → Notifications.",
     testNotification: "Test notification",
     testNotificationTesting: "Testing…",
     testNotificationTitle: "Redmine Notify",

@@ -58,6 +58,8 @@ export function sanitizeInstance(instance: RedmineInstance): RedmineInstance {
         DEFAULT_NOTIFICATION_SOURCES.watched,
       groupByIssue:
         instance.notifications?.groupByIssue ?? DEFAULT_NOTIFICATION_SOURCES.groupByIssue,
+      collapseGrouped:
+        instance.notifications?.collapseGrouped ?? DEFAULT_NOTIFICATION_SOURCES.collapseGrouped,
     },
     statusTones: sanitizeStatusTones(instance.statusTones),
   };

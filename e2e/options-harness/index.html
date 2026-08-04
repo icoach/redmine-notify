@@ -9,6 +9,10 @@
         runtime: {
           id: 'e2e-options-harness',
           getURL: (path) => '/' + String(path).replace(/^\//, ''),
+          getPlatformInfo: async () => ({ os: 'win', arch: 'x86-64' }),
+        },
+        notifications: {
+          getPermissionLevel: async () => 'granted',
         },
         storage: {
           local: {

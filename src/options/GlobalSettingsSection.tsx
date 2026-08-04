@@ -12,6 +12,7 @@ import {
   requestNotificationPermission,
   type DesktopNotificationStatus,
 } from '@/src/shared/permissions/host-access';
+import { getOsFamily, notificationOsHintKey } from '@/src/shared/platform/os';
 
 export function GlobalSettingsSection({
   settings,
@@ -24,6 +25,7 @@ export function GlobalSettingsSection({
 }) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<DesktopNotificationStatus | null>(null);
+  const [osHintKey, setOsHintKey] = useState<ReturnType<typeof notificationOsHintKey>>(null);
   const [testing, setTesting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -34,6 +36,10 @@ export function GlobalSettingsSection({
   useEffect(() => {
     void refreshStatus();
   }, [refreshStatus]);
+
+  useEffect(() => {
+    void getOsFamily().then((os) => setOsHintKey(notificationOsHintKey(os)));
+  }, []);
 
   const handleTestNotification = async () => {
     setTesting(true);
@@ -109,7 +115,10 @@ export function GlobalSettingsSection({
               {badgeLabel}
             </Badge>
           </div>
-          <p className="text-xs leading-relaxed text-[#787c81]">{t('options.notificationChromeHint')}</p>
+          <p className="text-xs leading-relaxed text-[#787c81]">
+            {t('options.notificationChromeHint')}
+            {osHintKey ? ` ${t(osHintKey)}` : null}
+          </p>
           <div>
             <Button
               type="button"

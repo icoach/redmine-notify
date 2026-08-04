@@ -169,7 +169,8 @@ describe('activity-tracker', () => {
     expect(threads[0].key).toBe('inst:10');
     expect(threads[0].latest.key).toBe('a');
     expect(threads[0].older.map((e) => e.key)).toEqual(['c', 'd']);
-    expect(threads[1].key).toBe('inst:20');
+    // Single-item groups are ungrouped (entry key, no older).
+    expect(threads[1].key).toBe('b');
     expect(threads[1].latest.key).toBe('b');
     expect(threads[1].older).toHaveLength(0);
   });
