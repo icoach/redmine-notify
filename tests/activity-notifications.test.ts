@@ -3,6 +3,7 @@ import type { ActivityEntry, RedmineInstance } from '@/src/shared/domain/types';
 
 const createDesktopNotification = vi.fn();
 const canShowDesktopNotifications = vi.fn(async () => true);
+const isPopupOpen = vi.fn(async () => false);
 
 const lastNotifiedJournal: Record<string, Record<number, number>> = {};
 const lastNotified: Record<string, Record<number, string>> = {};
@@ -31,7 +32,7 @@ vi.mock('@/src/shared/storage/repository', () => ({
 
 vi.mock('@/src/shared/storage/popup-session', () => ({
   resetPopupSession: vi.fn(),
-  isPopupOpen: vi.fn(async () => true),
+  isPopupOpen: () => isPopupOpen(),
 }));
 
 import { showActivityNotifications } from '@/src/background/services';
@@ -84,6 +85,7 @@ describe('showActivityNotifications', () => {
     for (const key of Object.keys(lastNotifiedJournal)) delete lastNotifiedJournal[key];
     for (const key of Object.keys(lastNotified)) delete lastNotified[key];
     canShowDesktopNotifications.mockResolvedValue(true);
+    isPopupOpen.mockResolvedValue(false);
     createDesktopNotification.mockResolvedValue({ ok: true, notificationId: 'id' });
   });
 
@@ -111,8 +113,12 @@ describe('showActivityNotifications', () => {
     expect(lastNotifiedJournal['ws-1']?.[12]).toBeUndefined();
   });
 
-  it('notifies even if popup session reports open', async () => {
+  it('skips desktop notifications while the popup is open', async () => {
+    isPopupOpen.mockResolvedValue(true);
+
     await showActivityNotifications(instance, [commentActivity()], 4);
-    expect(createDesktopNotification).toHaveBeenCalledTimes(1);
+
+    expect(createDesktopNotification).not.toHaveBeenCalled();
+    expect(lastNotifiedJournal['ws-1']?.[12]).toBeUndefined();
   });
 });

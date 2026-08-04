@@ -12,12 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OS-aware hints when desktop notification permission is blocked
 
 ### Changed
-- Desktop notifications fire on new activity even when the popup is open
 - Workspace enable toggle renamed to **Disable workspace** (off by default) and moved next to Test connection
-- Settings copy updated for desktop notification behavior
+- Desktop notifications use the shared helper (same path as the test button); still suppressed while the popup is open
 
 ### Fixed
-- Desktop notification creation goes through the shared helper so permission checks stay consistent
+- Desktop notification permission checks stay consistent with the test notification flow
 
 ## [0.1.6] - 2026-07-29
 

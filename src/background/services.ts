@@ -39,7 +39,7 @@ import {
   getMissingHostPatterns,
 } from '@/src/shared/permissions/host-access';
 import { storage } from '@/src/shared/storage/repository';
-import { resetPopupSession } from '@/src/shared/storage/popup-session';
+import { isPopupOpen, resetPopupSession } from '@/src/shared/storage/popup-session';
 
 type DetailQueueItem = {
   issue: NormalizedIssue;
@@ -156,6 +156,7 @@ export async function showActivityNotifications(
   const lastNotified = await storage.getLastNotified();
   const instanceNotified = lastNotified[instance.id] ?? {};
   let shown = 0;
+  const popupOpen = await isPopupOpen();
 
   for (const entry of activities) {
     if (shown >= maxCount) break;
@@ -164,6 +165,7 @@ export async function showActivityNotifications(
       const journalId = entry.journalId;
       if (!journalId) continue;
       if (instanceJournalNotified[entry.issueId] === journalId) continue;
+      if (popupOpen) continue;
 
       const notificationId = `${instance.id}:${entry.issueId}:journal:${journalId}`;
       const result = await createDesktopNotification({
@@ -180,6 +182,7 @@ export async function showActivityNotifications(
     }
 
     if (instanceNotified[entry.issueId] === entry.createdOn) continue;
+    if (popupOpen) continue;
 
     const notificationId = `${instance.id}:${entry.issueId}:${entry.createdOn}`;
     const result = await createDesktopNotification({

@@ -10,7 +10,7 @@ Chrome extension — multi-workspace Redmine notification center and task inbox.
 
 - Multiple Redmine workspaces (URL + API key)
 - Role views: Assigned, Reported, Watched
-- Toolbar badge + desktop notifications on new activity
+- Toolbar badge + desktop notifications (when popup is closed)
 - Popup inbox with search, sort, and workspace switcher
 - Options wizard with live connection test
 - Czech and English UI
