@@ -97,8 +97,8 @@ describe('showActivityNotifications', () => {
     await showActivityNotifications(instance, [commentActivity()], 4);
 
     expect(createDesktopNotification).toHaveBeenCalledWith({
-      title: '[Acme] #12 — Ada',
-      message: 'Hello',
+      title: '[Acme] #12 — Fix login',
+      message: 'Ada: Hello',
       notificationId: 'ws-1:12:journal:99',
     });
     expect(lastNotifiedJournal['ws-1']?.[12]).toBe(99);

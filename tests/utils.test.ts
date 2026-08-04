@@ -1,14 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import {
+  decodeHtmlEntities,
   formatAbsoluteTimestamp,
   formatShortRelativeTime,
   stripHtml,
 } from '@/src/lib/utils';
 
+describe('decodeHtmlEntities', () => {
+  it('decodes named latin-1 entities used in Redmine notes', () => {
+    expect(decodeHtmlEntities('Test syst&eacute;mov&eacute; notifikace')).toBe(
+      'Test systémové notifikace',
+    );
+  });
+
+  it('decodes decimal and hex numeric entities', () => {
+    expect(decodeHtmlEntities('&#233; &#xE9;')).toBe('é é');
+  });
+});
+
 describe('stripHtml', () => {
   it('removes tags and decodes basic entities', () => {
     expect(stripHtml('<p>Hello <strong>world</strong></p>')).toBe('Hello world');
     expect(stripHtml('Tom &amp; Jerry')).toBe('Tom & Jerry');
+  });
+
+  it('decodes named entities without relying on DOMParser alone', () => {
+    expect(stripHtml('<p>Test syst&eacute;mov&eacute; notifikace</p>')).toBe(
+      'Test systémové notifikace',
+    );
   });
 
   it('preserves line breaks from block elements', () => {

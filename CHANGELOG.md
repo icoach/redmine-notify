@@ -14,9 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Workspace enable toggle renamed to **Disable workspace** (off by default) and moved next to Test connection
 - Desktop notifications use the shared helper (same path as the test button); still suppressed while the popup is open
+- Comment desktop notifications include the issue subject in the title
 
 ### Fixed
 - Desktop notification permission checks stay consistent with the test notification flow
+- HTML entities in notification text are decoded in the service worker (e.g. `&eacute;` → `é`)
 
 ## [0.1.6] - 2026-07-29
 

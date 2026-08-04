@@ -168,9 +168,10 @@ export async function showActivityNotifications(
       if (popupOpen) continue;
 
       const notificationId = `${instance.id}:${entry.issueId}:journal:${journalId}`;
+      const comment = stripHtml(entry.message);
       const result = await createDesktopNotification({
-        title: `[${instance.name}] #${entry.issueId} — ${entry.userName}`,
-        message: stripHtml(entry.message) || entry.issueSubject,
+        title: `[${instance.name}] #${entry.issueId} — ${entry.issueSubject}`,
+        message: comment ? `${entry.userName}: ${comment}` : entry.userName,
         notificationId,
       });
       if (!result.ok) continue;
