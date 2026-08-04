@@ -33,12 +33,13 @@ import type {
   NormalizedIssue,
   RedmineInstance,
 } from '@/src/shared/domain/types';
+import { createDesktopNotification } from '@/src/shared/notifications/desktop';
 import {
   canShowDesktopNotifications,
   getMissingHostPatterns,
 } from '@/src/shared/permissions/host-access';
 import { storage } from '@/src/shared/storage/repository';
-import { isPopupOpen, resetPopupSession } from '@/src/shared/storage/popup-session';
+import { resetPopupSession } from '@/src/shared/storage/popup-session';
 
 type DetailQueueItem = {
   issue: NormalizedIssue;
@@ -155,7 +156,6 @@ export async function showActivityNotifications(
   const lastNotified = await storage.getLastNotified();
   const instanceNotified = lastNotified[instance.id] ?? {};
   let shown = 0;
-  const popupOpen = await isPopupOpen();
 
   for (const entry of activities) {
     if (shown >= maxCount) break;
@@ -164,37 +164,33 @@ export async function showActivityNotifications(
       const journalId = entry.journalId;
       if (!journalId) continue;
       if (instanceJournalNotified[entry.issueId] === journalId) continue;
-      if (popupOpen) continue;
+
+      const notificationId = `${instance.id}:${entry.issueId}:journal:${journalId}`;
+      const result = await createDesktopNotification({
+        title: `[${instance.name}] #${entry.issueId} — ${entry.userName}`,
+        message: stripHtml(entry.message) || entry.issueSubject,
+        notificationId,
+      });
+      if (!result.ok) continue;
 
       instanceJournalNotified[entry.issueId] = journalId;
       instanceNotified[entry.issueId] = entry.createdOn;
       shown += 1;
-
-      const notificationId = `${instance.id}:${entry.issueId}:journal:${journalId}`;
-      await chrome.notifications.create(notificationId, {
-        type: 'basic',
-        iconUrl: chrome.runtime.getURL('icon/128.png'),
-        title: `[${instance.name}] #${entry.issueId} — ${entry.userName}`,
-        message: stripHtml(entry.message) || entry.issueSubject,
-        priority: 1,
-      });
       continue;
     }
 
     if (instanceNotified[entry.issueId] === entry.createdOn) continue;
-    if (popupOpen) continue;
+
+    const notificationId = `${instance.id}:${entry.issueId}:${entry.createdOn}`;
+    const result = await createDesktopNotification({
+      title: `[${instance.name}] #${entry.issueId}`,
+      message: entry.issueSubject,
+      notificationId,
+    });
+    if (!result.ok) continue;
 
     instanceNotified[entry.issueId] = entry.createdOn;
     shown += 1;
-
-    const notificationId = `${instance.id}:${entry.issueId}:${entry.createdOn}`;
-    await chrome.notifications.create(notificationId, {
-      type: 'basic',
-      iconUrl: chrome.runtime.getURL('icon/128.png'),
-      title: `[${instance.name}] #${entry.issueId}`,
-      message: entry.issueSubject,
-      priority: 1,
-    });
   }
 
   lastNotifiedJournal[instance.id] = instanceJournalNotified;

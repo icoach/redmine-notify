@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.7] - 2026-08-04
+
+### Added
+- Workspace options to group Activity by issue and collapse older thread entries
+- OS-aware hints when desktop notification permission is blocked
+
+### Changed
+- Desktop notifications fire on new activity even when the popup is open
+- Workspace enable toggle renamed to **Disable workspace** (off by default) and moved next to Test connection
+- Settings copy updated for desktop notification behavior
+
+### Fixed
+- Desktop notification creation goes through the shared helper so permission checks stay consistent
+
+## [0.1.6] - 2026-07-29
+
+### Added
+- Test desktop notification button in global settings
+- Stronger notification permission handling and OS guidance
+
+### Changed
+- Extension icons refreshed
+
 ## [0.1.5] - 2026-07-28
 
 ### Added

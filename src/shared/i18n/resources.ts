@@ -58,7 +58,7 @@ export const en = {
     name: "Name",
     url: "URL",
     apiKey: "API key",
-    enabled: "Enabled",
+    disableWorkspace: "Disable workspace",
     pollInterval: "Interval (min)",
     roles: "Tasks tabs",
     rolesHint:
@@ -82,7 +82,7 @@ export const en = {
     notifyWatchedHint: "Comments and updates on issues you watch in Redmine.",
     desktopNotifications: "Desktop notifications",
     desktopNotificationsHint:
-      "Show system notifications while the popup is closed.",
+      "Show system notifications when new activity is detected.",
     groupByIssue: "Group activity by issue",
     groupByIssueHint:
       "When on, updates for the same issue are stacked into a thread. When off, each update is shown separately.",
@@ -93,7 +93,7 @@ export const en = {
     locale: "Language",
     maxNotifications: "Max notifications / cycle",
     maxNotificationsHint:
-      "Limits how many desktop notifications are shown after each background sync while the popup is closed. Any extra activity still appears in the Activity tab.",
+      "Limits how many desktop notifications are shown after each background sync. Any extra activity still appears in the Activity tab.",
     notificationBadgeAllowed: "Allowed",
     notificationBadgeBlocked: "Blocked",
     notificationBadgeChecking: "Checking…",

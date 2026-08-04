@@ -395,6 +395,13 @@ export function OptionsApp() {
               )}
               {testError && <span className="text-sm text-[#fc5c65]">{testError}</span>}
             </div>
+            <div className="flex items-center justify-between">
+              <span>{t('options.disableWorkspace')}</span>
+              <Switch
+                checked={!draft.enabled}
+                onCheckedChange={(v) => setDraft({ ...draft, enabled: !v })}
+              />
+            </div>
           </CardContent>
         </Card>
 
@@ -483,11 +490,11 @@ export function OptionsApp() {
                   const tone = draft.statusTones[status.id] ?? 'default';
                   return (
                     <div key={status.id} className="flex flex-wrap items-center gap-2">
-                      <span className="min-w-[8rem] flex-1 truncate text-sm">{status.name}</span>
-                      <Badge variant={status.isClosed ? 'outline' : 'default'}>
-                        {status.isClosed ? t('options.statusClosed') : t('options.statusOpen')}
-                      </Badge>
-                      <Badge variant="status" className={`status-badge ${statusToneClass(tone)}`}>
+                      <span className="truncate text-sm">{status.name}</span>
+                      {status.isClosed && (
+                        <Badge variant="outline">{t('options.statusClosed')}</Badge>
+                      )}
+                      <Badge variant="status" className={`status-badge ml-auto ${statusToneClass(tone)}`}>
                         {t(`options.statusTone.${tone}`)}
                       </Badge>
                       <select
@@ -584,10 +591,6 @@ export function OptionsApp() {
                 <Label htmlFor="limit">{t('options.limit')}</Label>
                 <Input id="limit" type="number" min={10} max={100} value={draft.filters.limit} onChange={(e) => setDraft({ ...draft, filters: { ...draft.filters, limit: Number(e.target.value) } })} />
               </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <span>{t('options.enabled')}</span>
-              <Switch checked={draft.enabled} onCheckedChange={(v) => setDraft({ ...draft, enabled: v })} />
             </div>
           </CardContent>
         </Card>
