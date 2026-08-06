@@ -12,7 +12,7 @@ describe('RedmineApiClient', () => {
 
   it('validates connection via my/account.json', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify({ user: { firstname: 'Jan', lastname: 'Novak', login: 'jan' } }), {
+      new Response(JSON.stringify({ user: { id: 42, firstname: 'Jan', lastname: 'Novak', login: 'jan' } }), {
         status: 200,
       }),
     );
@@ -21,6 +21,7 @@ describe('RedmineApiClient', () => {
     const result = await client.validateConnection();
     expect(result.ok).toBe(true);
     expect(result.userName).toBe('Jan Novak');
+    expect(result.userId).toBe(42);
 
     const [url, init] = vi.mocked(fetch).mock.calls[0];
     expect(String(url)).not.toContain('key=');

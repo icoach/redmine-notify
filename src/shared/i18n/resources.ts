@@ -83,6 +83,9 @@ export const en = {
     desktopNotifications: "Desktop notifications",
     desktopNotificationsHint:
       "Show system notifications while the popup is closed.",
+    skipOwnNotifications: "Skip my own changes",
+    skipOwnNotificationsHint:
+      "Don't add Activity items or desktop alerts for comments and updates you made.",
     groupByIssue: "Group activity by issue",
     groupByIssueHint:
       "When on, updates for the same issue are stacked into a thread. When off, each update is shown separately.",

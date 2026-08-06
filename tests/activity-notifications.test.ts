@@ -56,6 +56,7 @@ const instance: RedmineInstance = {
     watched: false,
     groupByIssue: true,
     collapseGrouped: true,
+    skipOwn: true,
   },
   statusTones: {},
 };

@@ -20,7 +20,7 @@ export interface ProtocolMap {
   TEST_CONNECTION: (data: {
     url: string;
     apiKey: string;
-  }) => { ok: boolean; userName?: string; error?: string };
+  }) => { ok: boolean; userName?: string; userId?: number; error?: string };
   FETCH_METADATA: (data: {
     url: string;
     apiKey: string;

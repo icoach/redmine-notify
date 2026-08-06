@@ -155,6 +155,80 @@ describe('activity-tracker', () => {
     expect(result.activities[0].userName).toBe('Michal');
   });
 
+  it('skips own comment when skipOwn is enabled', () => {
+    const result = detectActivitiesForIssue({
+      instanceId: 'inst',
+      role: 'assigned',
+      issue: issue('2026-06-29T11:00:00Z'),
+      previousUpdatedOn: '2026-06-29T10:00:00Z',
+      journals: [
+        {
+          id: 11,
+          user: { id: 7, name: 'Me' },
+          createdOn: '2026-06-29T11:00:00Z',
+          notes: 'My comment',
+          details: [],
+        },
+      ],
+      lastJournalId: 10,
+      bootstrap: false,
+      skipOwn: true,
+      currentUserId: 7,
+    });
+
+    expect(result.activities).toHaveLength(0);
+    expect(result.nextJournalId).toBe(11);
+  });
+
+  it('skips own update when skipOwn is enabled', () => {
+    const result = detectActivitiesForIssue({
+      instanceId: 'inst',
+      role: 'assigned',
+      issue: issue('2026-06-29T11:00:00Z'),
+      previousUpdatedOn: '2026-06-29T10:00:00Z',
+      journals: [
+        {
+          id: 12,
+          user: { id: 7, name: 'Me' },
+          createdOn: '2026-06-29T11:00:00Z',
+          notes: '',
+          details: [{ property: 'attr', name: 'status_id', oldValue: '1', newValue: '2' }],
+        },
+      ],
+      lastJournalId: 11,
+      bootstrap: false,
+      skipOwn: true,
+      currentUserId: 7,
+    });
+
+    expect(result.activities).toHaveLength(0);
+    expect(result.nextJournalId).toBe(12);
+  });
+
+  it('does not skip own changes when currentUserId is missing', () => {
+    const result = detectActivitiesForIssue({
+      instanceId: 'inst',
+      role: 'assigned',
+      issue: issue('2026-06-29T11:00:00Z'),
+      previousUpdatedOn: '2026-06-29T10:00:00Z',
+      journals: [
+        {
+          id: 11,
+          user: { id: 7, name: 'Me' },
+          createdOn: '2026-06-29T11:00:00Z',
+          notes: 'My comment',
+          details: [],
+        },
+      ],
+      lastJournalId: 10,
+      bootstrap: false,
+      skipOwn: true,
+    });
+
+    expect(result.activities).toHaveLength(1);
+    expect(result.activities[0].kind).toBe('comment');
+  });
+
   it('groups activities by issue with latest first and first-seen thread order', () => {
     const entries = [
       activity({ key: 'a', issueId: 10, createdOn: '2026-07-28T12:00:00Z' }),

@@ -203,6 +203,24 @@ export async function showActivityNotifications(
   await storage.saveLastNotified(lastNotified);
 }
 
+async function ensureCurrentUserId(
+  instance: RedmineInstance,
+  client: RedmineApiClient,
+): Promise<RedmineInstance> {
+  if (!instance.notifications.skipOwn || instance.currentUserId !== undefined) {
+    return instance;
+  }
+
+  try {
+    const result = await client.validateConnection();
+    if (result.userId === undefined) return instance;
+    const updated = await storage.patchInstanceCurrentUserId(instance.id, result.userId);
+    return updated ?? { ...instance, currentUserId: result.userId };
+  } catch {
+    return instance;
+  }
+}
+
 export async function collectIssueActivities(
   client: RedmineApiClient,
   instance: RedmineInstance,
@@ -239,6 +257,8 @@ export async function collectIssueActivities(
         journals: detail.journals,
         lastJournalId,
         bootstrap,
+        skipOwn: instance.notifications.skipOwn,
+        currentUserId: instance.currentUserId,
       });
 
       watermarks[instance.id][item.issue.id] = nextJournalId;
@@ -281,9 +301,9 @@ async function pollInstanceInternal(instance: RedmineInstance): Promise<{ ok: bo
   }
 
   const client = new RedmineApiClient({ url: parsed.url, apiKey: instance.apiKey });
+  let workingInstance = await ensureCurrentUserId(instance, client);
   const readKeys = new Set(await storage.getReadKeys());
   let unread = await storage.getUnread();
-  let workingInstance = instance;
   const detailQueue = new Map<number, DetailQueueItem>();
   const followedByInstance = await storage.getFollowedIssues();
   let followed: FollowedIssue[] = followedByInstance[instance.id] ?? [];

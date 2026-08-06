@@ -73,6 +73,22 @@ export class StorageRepository {
     return instances[index];
   }
 
+  async patchInstanceCurrentUserId(
+    instanceId: string,
+    currentUserId: number,
+  ): Promise<RedmineInstance | undefined> {
+    const instances = await this.getInstances();
+    const index = instances.findIndex((i) => i.id === instanceId);
+    if (index < 0) return undefined;
+
+    instances[index] = {
+      ...instances[index],
+      currentUserId,
+    };
+    await this.saveInstances(instances);
+    return instances[index];
+  }
+
   async deleteInstance(id: string): Promise<void> {
     const instances = (await this.getInstances()).filter((i) => i.id !== id);
     await this.saveInstances(instances);

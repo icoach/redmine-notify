@@ -81,7 +81,7 @@ export default defineBackground(() => {
       if (!access.ok) return access;
       const client = new RedmineApiClient({ url: parsed.url, apiKey: data.apiKey });
       const result = await client.validateConnection();
-      return { ok: true, userName: result.userName };
+      return { ok: true, userName: result.userName, userId: result.userId };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Connection failed' };
     }

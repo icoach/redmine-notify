@@ -45,6 +45,7 @@ const seedInstance: RedmineInstance = {
     watched: false,
     groupByIssue: true,
     collapseGrouped: true,
+    skipOwn: true,
   },
   statusTones: autoAssignStatusTones(MOCK_STATUSES),
 };
@@ -108,6 +109,7 @@ type MessageMap = {
   TEST_CONNECTION: (data: { url: string; apiKey: string }) => {
     ok: boolean;
     userName?: string;
+    userId?: number;
     error?: string;
   };
   SAVE_INSTANCES: (data: { instances: RedmineInstance[] }) => { ok: boolean; error?: string };
@@ -137,7 +139,7 @@ export async function sendMessage<T extends keyof MessageMap>(
         trackers: MOCK_TRACKERS,
       } as ReturnType<MessageMap[T]>;
     case 'TEST_CONNECTION':
-      return { ok: true, userName: 'Demo User' } as ReturnType<MessageMap[T]>;
+      return { ok: true, userName: 'Demo User', userId: 1 } as ReturnType<MessageMap[T]>;
     case 'SAVE_INSTANCES': {
       const payload = data as { instances: RedmineInstance[] };
       setInstances(payload.instances);

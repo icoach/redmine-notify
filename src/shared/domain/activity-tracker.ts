@@ -94,6 +94,10 @@ function buildUpdateActivity(
   };
 }
 
+function isOwnChange(actorId: number, skipOwn: boolean, currentUserId?: number): boolean {
+  return skipOwn && currentUserId !== undefined && actorId === currentUserId;
+}
+
 export function detectActivitiesForIssue(options: {
   instanceId: string;
   role: IssueRole;
@@ -102,8 +106,20 @@ export function detectActivitiesForIssue(options: {
   journals: JournalEntry[];
   lastJournalId: number;
   bootstrap: boolean;
+  skipOwn?: boolean;
+  currentUserId?: number;
 }): { activities: ActivityEntry[]; nextJournalId: number } {
-  const { instanceId, role, issue, previousUpdatedOn, journals, lastJournalId, bootstrap } = options;
+  const {
+    instanceId,
+    role,
+    issue,
+    previousUpdatedOn,
+    journals,
+    lastJournalId,
+    bootstrap,
+    skipOwn = false,
+    currentUserId,
+  } = options;
   const maxJournalId = journals.reduce((max, journal) => Math.max(max, journal.id), lastJournalId);
 
   // First-ever encounter: watermark only, no history flood.
@@ -118,6 +134,7 @@ export function detectActivitiesForIssue(options: {
   for (const journal of newJournals) {
     if (!journal.notes.trim()) continue;
     hadComment = true;
+    if (isOwnChange(journal.user.id, skipOwn, currentUserId)) continue;
     activities.push(buildCommentActivity(instanceId, role, issue, journal));
   }
 
@@ -127,8 +144,11 @@ export function detectActivitiesForIssue(options: {
       (latest, journal) => (!latest || journal.id > latest.id ? journal : latest),
       undefined,
     );
-    const userName = updateJournal?.user.name ?? issue.author.name;
-    activities.push(buildUpdateActivity(instanceId, role, issue, userName));
+    const actorId = updateJournal?.user.id ?? issue.author.id;
+    if (!isOwnChange(actorId, skipOwn, currentUserId)) {
+      const userName = updateJournal?.user.name ?? issue.author.name;
+      activities.push(buildUpdateActivity(instanceId, role, issue, userName));
+    }
   }
 
   return { activities, nextJournalId: maxJournalId };

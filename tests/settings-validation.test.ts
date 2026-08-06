@@ -47,5 +47,6 @@ describe('settings-validation', () => {
     const notifications = sanitizeInstance(legacy).notifications;
     expect(notifications.groupByIssue).toBe(true);
     expect(notifications.collapseGrouped).toBe(true);
+    expect(notifications.skipOwn).toBe(true);
   });
 });

@@ -60,7 +60,12 @@ export function sanitizeInstance(instance: RedmineInstance): RedmineInstance {
         instance.notifications?.groupByIssue ?? DEFAULT_NOTIFICATION_SOURCES.groupByIssue,
       collapseGrouped:
         instance.notifications?.collapseGrouped ?? DEFAULT_NOTIFICATION_SOURCES.collapseGrouped,
+      skipOwn: instance.notifications?.skipOwn ?? DEFAULT_NOTIFICATION_SOURCES.skipOwn,
     },
+    currentUserId:
+      typeof instance.currentUserId === 'number' && Number.isFinite(instance.currentUserId)
+        ? instance.currentUserId
+        : undefined,
     statusTones: sanitizeStatusTones(instance.statusTones),
   };
 }

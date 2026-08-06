@@ -42,7 +42,9 @@ export interface RedmineInstance {
     watched: boolean;
     groupByIssue: boolean;
     collapseGrouped: boolean;
+    skipOwn: boolean;
   };
+  currentUserId?: number;
   statusTones: Record<number, StatusTone>;
 }
 
@@ -162,6 +164,7 @@ export const DEFAULT_NOTIFICATION_SOURCES = {
   watched: false,
   groupByIssue: true,
   collapseGrouped: true,
+  skipOwn: true,
 } as const;
 
 export function createDefaultInstance(partial?: Partial<RedmineInstance>): RedmineInstance {

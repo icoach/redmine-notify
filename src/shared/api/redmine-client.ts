@@ -37,15 +37,16 @@ export class RedmineApiClient {
     this.timeoutMs = options.timeoutMs ?? 30_000;
   }
 
-  async validateConnection(): Promise<{ ok: true; userName?: string }> {
-    const data = await this.request<{ user?: { login?: string; firstname?: string; lastname?: string } }>(
-      'my/account.json',
-    );
+  async validateConnection(): Promise<{ ok: true; userName?: string; userId?: number }> {
+    const data = await this.request<{
+      user?: { id?: number; login?: string; firstname?: string; lastname?: string };
+    }>('my/account.json');
     const user = data.user;
     const userName = user
       ? [user.firstname, user.lastname].filter(Boolean).join(' ') || user.login
       : undefined;
-    return { ok: true, userName };
+    const userId = typeof user?.id === 'number' && Number.isFinite(user.id) ? user.id : undefined;
+    return { ok: true, userName, userId };
   }
 
   async fetchMetadata(): Promise<{ statuses: RedmineStatus[]; trackers: RedmineTracker[] }> {

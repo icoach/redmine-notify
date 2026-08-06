@@ -191,6 +191,9 @@ export function OptionsApp() {
     const result = await sendMessage('TEST_CONNECTION', { url: parsed.url, apiKey: draft.apiKey });
     if (result.ok) {
       setTestSuccess(true);
+      if (result.userId !== undefined) {
+        setDraft((prev) => ({ ...prev, currentUserId: result.userId }));
+      }
       await loadMetadata(parsed.url, draft.apiKey, { seedEmptyStatusFilters: true });
     } else {
       setTestError(
@@ -548,6 +551,21 @@ export function OptionsApp() {
               <Switch
                 checked={draft.notifications.enabled}
                 onCheckedChange={(v) => void handleDesktopNotificationsChange(v)}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <span>{t('options.skipOwnNotifications')}</span>
+                <p className="text-xs text-[#787c81]">{t('options.skipOwnNotificationsHint')}</p>
+              </div>
+              <Switch
+                checked={draft.notifications.skipOwn}
+                onCheckedChange={(v) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    notifications: { ...prev.notifications, skipOwn: v },
+                  }))
+                }
               />
             </div>
             <div className="flex items-center justify-between gap-4">
