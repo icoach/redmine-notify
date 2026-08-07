@@ -51,6 +51,7 @@ export const en = {
     workspace: "Workspace",
     addWorkspace: "Add workspace",
     editWorkspace: "Edit workspace",
+    workspaceSettings: "Workspace settings",
     deleteInstance: "Delete",
     testConnection: "Test connection",
     save: "Save",
@@ -60,6 +61,7 @@ export const en = {
     apiKey: "API key",
     disableWorkspace: "Disable workspace",
     pollInterval: "Interval (min)",
+    pollIntervalHint: "How often to check Redmine for new activity while the popup is closed (1–60 minutes).",
     roles: "Tasks tabs",
     rolesHint:
       "Choose which tabs appear under My tasks in the popup. This does not control notifications.",
@@ -73,6 +75,7 @@ export const en = {
     statuses: "Statuses",
     trackers: "Trackers",
     limit: "Issue limit",
+    limitHint: "Maximum number of issues fetched per list on each sync (10–100).",
     notifications: "Notifications",
     notificationsHint:
       "Choose which issue lists feed the Activity tab and desktop notifications. Independent from popup tabs.",

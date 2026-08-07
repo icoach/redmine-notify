@@ -372,8 +372,8 @@ export function OptionsApp() {
 
         <div className="options-content">
         <Card>
-          <CardContent className="grid gap-4 pt-4">
-            <p className="text-xs text-[#787c81]">{t('options.testConnection')}</p>
+          <CardHeader><CardTitle>{t('options.workspaceSettings')}</CardTitle></CardHeader>
+          <CardContent className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="name">{t('options.name')}</Label>
               <Input id="name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
@@ -404,6 +404,18 @@ export function OptionsApp() {
                 checked={!draft.enabled}
                 onCheckedChange={(v) => setDraft({ ...draft, enabled: !v })}
               />
+            </div>
+            <div className="grid gap-2 md:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="interval">{t('options.pollInterval')}</Label>
+                <Input id="interval" type="number" min={1} max={60} value={draft.pollIntervalMin} onChange={(e) => setDraft({ ...draft, pollIntervalMin: Number(e.target.value) })} />
+                <p className="text-xs leading-relaxed text-[#787c81]">{t('options.pollIntervalHint')}</p>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="limit">{t('options.limit')}</Label>
+                <Input id="limit" type="number" min={10} max={100} value={draft.filters.limit} onChange={(e) => setDraft({ ...draft, filters: { ...draft.filters, limit: Number(e.target.value) } })} />
+                <p className="text-xs leading-relaxed text-[#787c81]">{t('options.limitHint')}</p>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -600,16 +612,6 @@ export function OptionsApp() {
                 />
               </div>
             )}
-            <div className="grid gap-2 md:grid-cols-2">
-              <div>
-                <Label htmlFor="interval">{t('options.pollInterval')}</Label>
-                <Input id="interval" type="number" min={1} max={60} value={draft.pollIntervalMin} onChange={(e) => setDraft({ ...draft, pollIntervalMin: Number(e.target.value) })} />
-              </div>
-              <div>
-                <Label htmlFor="limit">{t('options.limit')}</Label>
-                <Input id="limit" type="number" min={10} max={100} value={draft.filters.limit} onChange={(e) => setDraft({ ...draft, filters: { ...draft.filters, limit: Number(e.target.value) } })} />
-              </div>
-            </div>
           </CardContent>
         </Card>
         </div>
