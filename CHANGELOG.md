@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.9] - 2026-08-07
+
+### Added
+- Global **Activity list limit** setting (default 30, range 10–100) controlling how many Activity items show before **Show all notifications**
+
+### Changed
+- Compact Activity list applies the limit to threads when grouping is on, and to individual notifications when grouping is off
+- Existing installs keep their other global settings; the new limit defaults to 30 only when missing
+
 ## [0.1.8] - 2026-08-06
 
 ### Added
