@@ -100,6 +100,9 @@ export const en = {
     maxNotifications: "Max notifications / cycle",
     maxNotificationsHint:
       "Limits how many desktop notifications are shown after each background sync while the popup is closed. Any extra activity still appears in the Activity tab.",
+    activityThreadLimit: "Activity list limit",
+    activityThreadLimitHint:
+      "How many activity threads (or individual notifications when grouping is off) to show in the popup before “Show all notifications”.",
     notificationBadgeAllowed: "Allowed",
     notificationBadgeBlocked: "Blocked",
     notificationBadgeChecking: "Checking…",

@@ -19,7 +19,9 @@ function sanitizeRoles(roles: RoleConfig[] | undefined): RoleConfig[] {
   }));
 }
 
-export function sanitizeGlobalSettings(settings: GlobalSettings): GlobalSettings {
+export function sanitizeGlobalSettings(
+  settings: Partial<GlobalSettings> | GlobalSettings,
+): GlobalSettings {
   return {
     locale: 'en',
     maxNotificationsPerCycle: clampInt(
@@ -27,6 +29,12 @@ export function sanitizeGlobalSettings(settings: GlobalSettings): GlobalSettings
       1,
       10,
       DEFAULT_GLOBAL_SETTINGS.maxNotificationsPerCycle,
+    ),
+    activityThreadLimit: clampInt(
+      settings.activityThreadLimit,
+      10,
+      100,
+      DEFAULT_GLOBAL_SETTINGS.activityThreadLimit,
     ),
   };
 }

@@ -51,10 +51,12 @@ export function OptionsApp() {
 
   useEffect(() => {
     void (async () => {
-      const state = await sendMessage('GET_STATE');
+      const [state, settings] = await Promise.all([
+        sendMessage('GET_STATE'),
+        sendMessage('GET_GLOBAL_SETTINGS'),
+      ]);
       setInstances(state.instances);
-      const gs = await chrome.storage.local.get('globalSettings');
-      setGlobalSettings({ ...((gs.globalSettings as GlobalSettings | undefined) ?? DEFAULT_GLOBAL_SETTINGS), locale: 'en' });
+      setGlobalSettings(settings);
     })();
   }, []);
 

@@ -101,6 +101,19 @@ export function GlobalSettingsSection({
           <p className="text-xs leading-relaxed text-[#787c81]">{t('options.maxNotificationsHint')}</p>
         </div>
 
+        <div className="grid gap-2">
+          <Label htmlFor="activityThreadLimit">{t('options.activityThreadLimit')}</Label>
+          <Input
+            id="activityThreadLimit"
+            type="number"
+            min={10}
+            max={100}
+            value={settings.activityThreadLimit}
+            onChange={(e) => onChange({ ...settings, activityThreadLimit: Number(e.target.value) })}
+          />
+          <p className="text-xs leading-relaxed text-[#787c81]">{t('options.activityThreadLimitHint')}</p>
+        </div>
+
         <div className="grid gap-2 border-t border-[#e8ecf1] pt-4">
           <div className="flex items-center gap-2">
             <Label className="mb-0">{t('options.desktopNotifications')}</Label>

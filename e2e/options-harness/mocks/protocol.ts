@@ -77,6 +77,12 @@ function setInstances(next: RedmineInstance[]): void {
   harnessWindow().__e2eSavedInstances = cloned;
 }
 
+function getGlobalSettings(): GlobalSettings {
+  const raw = sessionStorage.getItem(GLOBAL_KEY);
+  if (!raw) return { ...DEFAULT_GLOBAL_SETTINGS };
+  return { ...DEFAULT_GLOBAL_SETTINGS, ...(JSON.parse(raw) as Partial<GlobalSettings>) };
+}
+
 function buildState(): AppState {
   return {
     instances: structuredClone(getInstances()),
@@ -100,6 +106,7 @@ function buildState(): AppState {
 
 type MessageMap = {
   GET_STATE: () => AppState;
+  GET_GLOBAL_SETTINGS: () => GlobalSettings;
   FETCH_METADATA: (data: { url: string; apiKey: string }) => {
     ok: boolean;
     statuses?: RedmineStatus[];
@@ -132,6 +139,8 @@ export async function sendMessage<T extends keyof MessageMap>(
   switch (type) {
     case 'GET_STATE':
       return buildState() as ReturnType<MessageMap[T]>;
+    case 'GET_GLOBAL_SETTINGS':
+      return getGlobalSettings() as ReturnType<MessageMap[T]>;
     case 'FETCH_METADATA':
       return {
         ok: true,

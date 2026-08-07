@@ -24,10 +24,12 @@ import {
 import type {
   ActivityEntry,
   AppState,
+  GlobalSettings,
   IssueRole,
   NormalizedIssue,
   PopupTab,
 } from "@/src/shared/domain/types";
+import { DEFAULT_GLOBAL_SETTINGS } from "@/src/shared/domain/types";
 import { sendMessage } from "@/src/shared/messaging/protocol";
 import {
   formatAbsoluteTimestamp,
@@ -35,12 +37,14 @@ import {
   stripHtml,
 } from "@/src/lib/utils";
 
-const COMPACT_LIMIT = 30;
 const TASK_SORT_ORDER = "created" as const;
 
 export function PopupApp() {
   const { t } = useTranslation();
   const [state, setState] = useState<AppState | null>(null);
+  const [globalSettings, setGlobalSettings] = useState<GlobalSettings>(
+    DEFAULT_GLOBAL_SETTINGS,
+  );
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -56,8 +60,12 @@ export function PopupApp() {
   const taskFingerprintRef = useRef("");
 
   const loadState = async () => {
-    const next = await sendMessage("GET_STATE");
+    const [next, settings] = await Promise.all([
+      sendMessage("GET_STATE"),
+      sendMessage("GET_GLOBAL_SETTINGS"),
+    ]);
     setState(next);
+    setGlobalSettings(settings);
     if (!next.ui.activeInstanceId && next.instances[0]) {
       await sendMessage("SAVE_UI", { activeInstanceId: next.instances[0].id });
       next.ui.activeInstanceId = next.instances[0].id;
@@ -202,17 +210,22 @@ export function PopupApp() {
 
   const groupByIssue = activeInstance?.notifications.groupByIssue ?? true;
   const collapseGrouped = activeInstance?.notifications.collapseGrouped ?? true;
+  const compactLimit = globalSettings.activityThreadLimit;
 
   useEffect(() => {
     setThreadCollapseOverrides({});
   }, [activeInstance?.id, collapseGrouped, groupByIssue]);
 
+  useEffect(() => {
+    setExpanded(false);
+  }, [activeInstance?.id, groupByIssue, compactLimit, activeTab]);
+
   const threads = useMemo(
     () => groupActivities(activities, groupByIssue),
     [activities, groupByIssue],
   );
-  const visibleThreads = expanded ? threads : threads.slice(0, COMPACT_LIMIT);
-  const visibleTasks = expanded ? tasks : tasks.slice(0, COMPACT_LIMIT);
+  const visibleThreads = expanded ? threads : threads.slice(0, compactLimit);
+  const visibleTasks = expanded ? tasks : tasks.slice(0, compactLimit);
   const listCount = activeTab === "activity" ? threads.length : tasks.length;
 
   const isThreadCollapsed = (threadKey: string, hasOlder: boolean) => {
@@ -471,13 +484,13 @@ export function PopupApp() {
         )}
       </div>
 
-      {(listCount > COMPACT_LIMIT || expanded) && activeTab === "activity" && (
+      {(listCount > compactLimit || expanded) && activeTab === "activity" && (
         <NotificationsFooter
           label={expanded ? t("app.showLess") : t("app.showAllNotifications")}
           onClick={() => setExpanded((v) => !v)}
         />
       )}
-      {activeTab === "tasks" && listCount > COMPACT_LIMIT && (
+      {activeTab === "tasks" && listCount > compactLimit && (
         <NotificationsFooter
           label={expanded ? t("app.showLess") : t("app.showAllNotifications")}
           onClick={() => setExpanded((v) => !v)}

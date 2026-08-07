@@ -16,7 +16,7 @@
         },
         storage: {
           local: {
-            _data: { globalSettings: { maxNotificationsPerCycle: 4, locale: 'en' } },
+            _data: { globalSettings: { maxNotificationsPerCycle: 4, activityThreadLimit: 30, locale: 'en' } },
             get: async (key) => {
               const data = window.chrome.storage.local._data;
               if (typeof key === 'string') return { [key]: data[key] };

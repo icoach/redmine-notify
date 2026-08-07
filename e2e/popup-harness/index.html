@@ -42,6 +42,30 @@
           id: 'e2e-popup-harness',
           getURL: (path) => '/' + String(path).replace(/^\//, ''),
         },
+        storage: {
+          local: {
+            _data: {
+              globalSettings: {
+                maxNotificationsPerCycle: 4,
+                activityThreadLimit: 30,
+                locale: 'en',
+              },
+            },
+            get: async (key) => {
+              const data = window.chrome.storage.local._data;
+              if (typeof key === 'string') return { [key]: data[key] };
+              if (Array.isArray(key)) {
+                return Object.fromEntries(key.map((k) => [k, data[k]]));
+              }
+              return Object.fromEntries(
+                Object.keys(key).map((k) => [k, data[k] !== undefined ? data[k] : key[k]]),
+              );
+            },
+            set: async (items) => {
+              Object.assign(window.chrome.storage.local._data, items);
+            },
+          },
+        },
       };
     </script>
   </head>

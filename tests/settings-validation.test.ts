@@ -8,6 +8,26 @@ describe('settings-validation', () => {
     expect(sanitizeGlobalSettings({ locale: 'xx' as 'en', maxNotificationsPerCycle: 0 }).locale).toBe('en');
   });
 
+  it('defaults activityThreadLimit to 30 when missing and preserves custom values', () => {
+    expect(
+      sanitizeGlobalSettings({ locale: 'en', maxNotificationsPerCycle: 4 }).activityThreadLimit,
+    ).toBe(30);
+    expect(
+      sanitizeGlobalSettings({
+        locale: 'en',
+        maxNotificationsPerCycle: 4,
+        activityThreadLimit: 45,
+      }).activityThreadLimit,
+    ).toBe(45);
+    expect(
+      sanitizeGlobalSettings({
+        locale: 'en',
+        maxNotificationsPerCycle: 4,
+        activityThreadLimit: 500,
+      }).activityThreadLimit,
+    ).toBe(100);
+  });
+
   it('clamps instance poll and filter limits', () => {
     const instance = sanitizeInstance(createDefaultInstance({
       pollIntervalMin: 0,

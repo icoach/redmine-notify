@@ -11,6 +11,7 @@ import type {
 
 export interface ProtocolMap {
   GET_STATE: () => AppState;
+  GET_GLOBAL_SETTINGS: () => GlobalSettings;
   REFRESH_INSTANCE: (data: { instanceId: string }) => { ok: boolean; error?: string };
   REFRESH_ALL: () => { ok: boolean };
   MARK_READ: (data: { instanceId: string; issueId: number; updatedOn: string }) => { ok: boolean };

@@ -1,6 +1,6 @@
 import type { FollowedIssue } from '../domain/followed-issues';
 import { sanitizeStatusTones } from '../domain/status-tones';
-import { sanitizeInstances } from '../domain/settings-validation';
+import { sanitizeGlobalSettings, sanitizeInstances } from '../domain/settings-validation';
 import type {
   ActivityEntry,
   AppState,
@@ -186,11 +186,12 @@ export class StorageRepository {
   }
 
   async getGlobalSettings(): Promise<GlobalSettings> {
-    return get(STORAGE_KEYS.globalSettings, DEFAULT_GLOBAL_SETTINGS);
+    const stored = await get(STORAGE_KEYS.globalSettings, DEFAULT_GLOBAL_SETTINGS);
+    return sanitizeGlobalSettings(stored);
   }
 
   async saveGlobalSettings(settings: GlobalSettings): Promise<void> {
-    await set(STORAGE_KEYS.globalSettings, settings);
+    await set(STORAGE_KEYS.globalSettings, sanitizeGlobalSettings(settings));
   }
 
   async removeInstanceData(instanceId: string): Promise<void> {

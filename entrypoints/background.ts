@@ -39,6 +39,8 @@ function normalizeInstances(instances: RedmineInstance[]): RedmineInstance[] | {
 export default defineBackground(() => {
   onMessage('GET_STATE', async () => storage.getAppState());
 
+  onMessage('GET_GLOBAL_SETTINGS', async () => storage.getGlobalSettings());
+
   onMessage('REFRESH_INSTANCE', async ({ data }) => {
     const instance = await storage.getInstance(data.instanceId);
     if (!instance) return { ok: false, error: 'Instance not found' };

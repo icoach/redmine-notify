@@ -4,9 +4,11 @@ import {
 } from '../../fixtures/activity-threads';
 import type {
   AppState,
+  GlobalSettings,
   IssueRole,
   PopupTab,
 } from '@/src/shared/domain/types';
+import { DEFAULT_GLOBAL_SETTINGS } from '@/src/shared/domain/types';
 
 const UI_KEY = '__e2e_popup_ui';
 const READ_KEYS = '__e2e_popup_read_keys';
@@ -58,6 +60,7 @@ function buildState(): AppState {
 
 type MessageMap = {
   GET_STATE: () => AppState;
+  GET_GLOBAL_SETTINGS: () => GlobalSettings;
   REFRESH_INSTANCE: (data: { instanceId: string }) => { ok: boolean; error?: string };
   REFRESH_ALL: () => { ok: boolean };
   MARK_ACTIVITY_READ: (data: { key: string }) => { ok: boolean };
@@ -76,6 +79,8 @@ export async function sendMessage<T extends keyof MessageMap>(
   switch (type) {
     case 'GET_STATE':
       return buildState() as ReturnType<MessageMap[T]>;
+    case 'GET_GLOBAL_SETTINGS':
+      return { ...DEFAULT_GLOBAL_SETTINGS } as ReturnType<MessageMap[T]>;
     case 'REFRESH_INSTANCE':
     case 'REFRESH_ALL':
       return { ok: true } as ReturnType<MessageMap[T]>;

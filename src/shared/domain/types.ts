@@ -144,11 +144,14 @@ export interface AppState {
 
 export interface GlobalSettings {
   maxNotificationsPerCycle: number;
+  /** Max activity threads (grouped) or rows (ungrouped) before "Show all". */
+  activityThreadLimit: number;
   locale: 'en';
 }
 
 export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   maxNotificationsPerCycle: 4,
+  activityThreadLimit: 30,
   locale: 'en',
 };
 

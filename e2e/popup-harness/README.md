@@ -21,7 +21,7 @@ Reset session state: hard refresh (clears mark-read / UI overrides in sessionSto
 - [ ] **Mark read**: click unread row marks only that entry (blue dot disappears)
 - [ ] **Clear all**: header clear marks everything read
 - [ ] **Search**: query matching older thread text (e.g. `GSC`) still shows full thread
-- [ ] **Show all**: footer appears (31 threads); expand shows filler issues beyond limit 30
+- [ ] **Show all**: footer appears when threads (grouped) or notifications (ungrouped) exceed Activity list limit (default 30); expand reveals the rest
 
 ## Fixture data
 
