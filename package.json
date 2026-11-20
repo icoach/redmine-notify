@@ -1,7 +1,7 @@
 {
   "name": "redmine-notify",
   "description": "Multi-instance Redmine notification center and task inbox",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "license": "MIT",
   "author": "Martin Stanek <info@martinstanek.cz>",
   "repository": {
