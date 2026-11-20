@@ -22,6 +22,8 @@ Reset session state: hard refresh (clears mark-read / UI overrides in sessionSto
 - [ ] **Clear all**: header clear marks everything read
 - [ ] **Search**: query matching older thread text (e.g. `GSC`) still shows full thread
 - [ ] **Show all**: footer appears when threads (grouped) or notifications (ungrouped) exceed Activity list limit (default 30); expand reveals the rest
+- [ ] **Actions**: each activity row and My tasks row has Copy + Open icons side by side
+- [ ] **Copy to clipboard**: clipboard icon + tooltip; fetches full issue text, writes clipboard, shows checkmark + “Copied #…” toast (Activity and My tasks)
 
 ## Fixture data
 

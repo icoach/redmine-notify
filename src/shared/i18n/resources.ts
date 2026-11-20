@@ -13,6 +13,8 @@ export const en = {
     lastSync: "Last sync",
     error: "Error",
     copyId: "Copy #",
+    copyIssue: "Copy to clipboard",
+    copyFailed: "Failed to copy",
     openInRedmine: "Open in Redmine",
     markRead: "Mark as read",
     copied: "Copied",

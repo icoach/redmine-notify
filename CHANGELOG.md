@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.10] - 2026-11-20
+
+### Added
+- Copy full issue text to the clipboard from Activity and My tasks (subject, metadata, description, and comments via the Redmine API)
+- Toast and checkmark confirmation after a successful copy
+- Clipboard and Open action icons with hover tooltips on notifications and task rows
+
+### Changed
+- Activity meta row (author, status, time) extends to the right edge of the notification
+- Copy and Open mark the notification as read (Open marks read before the tab opens, so it still lands if the popup closes)
+
+### Fixed
+- HTML entity decoding covers Latin Extended-A characters used in Czech names (e.g. `&aogonek;` → `ą`)
+
 ## [0.1.9] - 2026-08-07
 
 ### Added

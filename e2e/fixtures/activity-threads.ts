@@ -1,4 +1,10 @@
-import type { ActivityEntry, AppState, RedmineInstance } from '@/src/shared/domain/types';
+import type {
+  ActivityEntry,
+  AppState,
+  CachedIssue,
+  NormalizedIssue,
+  RedmineInstance,
+} from '@/src/shared/domain/types';
 import { autoAssignStatusTones } from '@/src/shared/domain/status-tones';
 
 export const DEMO_INSTANCE_ID = 'workspace-1';
@@ -173,11 +179,42 @@ export function defaultReadKeys(activities: ActivityEntry[]): string[] {
   return readJournal ? [readJournal.key] : [];
 }
 
+function issueFromActivity(entry: ActivityEntry): NormalizedIssue {
+  return {
+    id: entry.issueId,
+    subject: entry.issueSubject,
+    description: '',
+    project: { id: 1, name: demoInstance.name },
+    status: { id: entry.statusId, name: entry.statusName },
+    priority: { id: 2, name: 'Normal' },
+    tracker: { id: 1, name: entry.trackerName },
+    author: { id: 1, name: entry.userName },
+    createdOn: entry.createdOn,
+    updatedOn: entry.createdOn,
+  };
+}
+
+function buildFixtureCache(activity: ActivityEntry[]): Record<string, CachedIssue[]> {
+  const seen = new Set<number>();
+  const assigned: CachedIssue[] = [];
+  for (const entry of activity) {
+    if (seen.has(entry.issueId) || assigned.length >= 8) continue;
+    seen.add(entry.issueId);
+    assigned.push({
+      instanceId: DEMO_INSTANCE_ID,
+      role: 'assigned',
+      issue: issueFromActivity(entry),
+      fetchedAt: entry.createdOn,
+    });
+  }
+  return { [`${DEMO_INSTANCE_ID}:assigned`]: assigned };
+}
+
 export function buildMockAppState(overrides?: Partial<AppState>): AppState {
   const activity = buildFixtureActivities();
   return {
     instances: [structuredClone(demoInstance)],
-    cache: {},
+    cache: buildFixtureCache(activity),
     unread: [],
     activity,
     readKeys: defaultReadKeys(activity),

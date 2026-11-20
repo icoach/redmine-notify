@@ -13,6 +13,13 @@ describe('decodeHtmlEntities', () => {
     );
   });
 
+  it('decodes latin extended entities used in Czech Redmine notes', () => {
+    expect(decodeHtmlEntities('Má&scaron; tady je&scaron;tě nějaký nápad')).toBe(
+      'Máš tady ještě nějaký nápad',
+    );
+    expect(decodeHtmlEntities('zav&rcaron;eme')).toBe('zavřeme');
+  });
+
   it('decodes decimal and hex numeric entities', () => {
     expect(decodeHtmlEntities('&#233; &#xE9;')).toBe('é é');
   });
@@ -28,6 +35,9 @@ describe('stripHtml', () => {
     expect(stripHtml('<p>Test syst&eacute;mov&eacute; notifikace</p>')).toBe(
       'Test systémové notifikace',
     );
+    expect(
+      stripHtml('<p>Má&scaron; tady je&scaron;tě nějaký nápad nebo to zav&rcaron;eme?</p>'),
+    ).toBe('Máš tady ještě nějaký nápad nebo to zavřeme?');
   });
 
   it('preserves line breaks from block elements', () => {

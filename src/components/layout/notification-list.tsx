@@ -5,12 +5,14 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  ClipboardCopy,
   ClipboardList,
   ExternalLink,
   FileText,
   HelpCircle,
   Info,
   Layers,
+  Loader2,
   MessageSquare,
   RefreshCw,
   Search,
@@ -28,6 +30,73 @@ import type {
   PopupTab,
 } from "@/src/shared/domain/types";
 import type { ActivityThread } from "@/src/shared/domain/activity-tracker";
+
+export type IssueCopyStatus = "idle" | "loading" | "copied" | "error";
+
+function NotificationActions({
+  issueId,
+  copyStatus,
+  copyLabel,
+  copiedLabel,
+  openLabel,
+  onCopy,
+  onOpen,
+}: {
+  issueId: number;
+  copyStatus: IssueCopyStatus;
+  copyLabel: string;
+  copiedLabel: string;
+  openLabel: string;
+  onCopy: () => void;
+  onOpen: () => void;
+}) {
+  const copying = copyStatus === "loading";
+  const copied = copyStatus === "copied";
+  const copyTitle = copied ? copiedLabel : copyLabel;
+
+  return (
+    <div className="notif-actions">
+      <button
+        type="button"
+        className={cn(
+          "notif-action-btn",
+          copied && "notif-action-btn--copied",
+        )}
+        onClick={(e) => {
+          e.stopPropagation();
+          onCopy();
+        }}
+        disabled={copying}
+        aria-label={`${copyTitle} #${issueId}`}
+      >
+        <span className="notif-action-tooltip" aria-hidden>
+          {copyTitle}
+        </span>
+        {copied ? (
+          <Check className="h-4 w-4" />
+        ) : copying ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <ClipboardCopy className="h-4 w-4" />
+        )}
+      </button>
+      <button
+        type="button"
+        className="notif-action-btn"
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpen();
+        }}
+        aria-label={`${openLabel} #${issueId}`}
+      >
+        <span className="notif-action-tooltip" aria-hidden>
+          {openLabel}
+        </span>
+        <ExternalLink className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
 
 function trackerIcon(trackerName: string): LucideIcon {
   const key = trackerName
@@ -293,6 +362,11 @@ function ActivityLatestRow({
   unread,
   updateLabel,
   onOpenInRedmine,
+  onCopyIssue,
+  copyStatus,
+  copyLabel,
+  copiedLabel,
+  openLabel,
   onMarkRead,
   threadCount,
   threadExpanded,
@@ -305,6 +379,11 @@ function ActivityLatestRow({
   unread: boolean;
   updateLabel: string;
   onOpenInRedmine: () => void;
+  onCopyIssue: () => void;
+  copyStatus: IssueCopyStatus;
+  copyLabel: string;
+  copiedLabel: string;
+  openLabel: string;
   onMarkRead?: () => void;
   threadCount?: number;
   threadExpanded?: boolean;
@@ -388,14 +467,15 @@ function ActivityLatestRow({
           </span>
         </span>
       </div>
-      <button
-        type="button"
-        className="notif-info-btn"
-        onClick={onOpenInRedmine}
-        aria-label={`Open #${entry.issueId} in Redmine`}
-      >
-        <Info className="h-4 w-4" />
-      </button>
+      <NotificationActions
+        issueId={entry.issueId}
+        copyStatus={copyStatus}
+        copyLabel={copyLabel}
+        copiedLabel={copiedLabel}
+        openLabel={openLabel}
+        onCopy={onCopyIssue}
+        onOpen={onOpenInRedmine}
+      />
     </div>
   );
 }
@@ -407,6 +487,11 @@ export function ActivityCompactRow({
   unread,
   updateLabel,
   onOpenInRedmine,
+  onCopyIssue,
+  copyStatus,
+  copyLabel,
+  copiedLabel,
+  openLabel,
   onMarkRead,
   statusTones,
 }: {
@@ -416,6 +501,11 @@ export function ActivityCompactRow({
   unread: boolean;
   updateLabel: string;
   onOpenInRedmine: () => void;
+  onCopyIssue: () => void;
+  copyStatus: IssueCopyStatus;
+  copyLabel: string;
+  copiedLabel: string;
+  openLabel: string;
   onMarkRead?: () => void;
   statusTones: Record<number, StatusTone>;
 }) {
@@ -457,17 +547,15 @@ export function ActivityCompactRow({
           {entry.kind === "comment" ? stripHtml(entry.message) : updateLabel}
         </div>
       </div>
-      <button
-        type="button"
-        className="notif-info-btn"
-        onClick={(e) => {
-          e.stopPropagation();
-          onOpenInRedmine();
-        }}
-        aria-label={`Open #${entry.issueId} in Redmine`}
-      >
-        <Info className="h-4 w-4" />
-      </button>
+      <NotificationActions
+        issueId={entry.issueId}
+        copyStatus={copyStatus}
+        copyLabel={copyLabel}
+        copiedLabel={copiedLabel}
+        openLabel={openLabel}
+        onCopy={onCopyIssue}
+        onOpen={onOpenInRedmine}
+      />
     </div>
   );
 }
@@ -481,6 +569,11 @@ export function ActivityThreadRow({
   timeTitle,
   updateLabel,
   onOpenInRedmine,
+  onCopyIssue,
+  copyStatusFor,
+  copyLabel,
+  copiedLabel,
+  openLabel,
   onMarkRead,
   statusTones,
 }: {
@@ -492,6 +585,11 @@ export function ActivityThreadRow({
   timeTitle: (entry: ActivityEntry) => string;
   updateLabel: string;
   onOpenInRedmine: (entry: ActivityEntry) => void;
+  onCopyIssue: (entry: ActivityEntry) => void;
+  copyStatusFor: (issueId: number) => IssueCopyStatus;
+  copyLabel: string;
+  copiedLabel: string;
+  openLabel: string;
   onMarkRead: (entry: ActivityEntry) => void;
   statusTones: Record<number, StatusTone>;
 }) {
@@ -513,6 +611,11 @@ export function ActivityThreadRow({
         unread={isUnread(latest.key)}
         updateLabel={updateLabel}
         onOpenInRedmine={() => onOpenInRedmine(latest)}
+        onCopyIssue={() => onCopyIssue(latest)}
+        copyStatus={copyStatusFor(latest.issueId)}
+        copyLabel={copyLabel}
+        copiedLabel={copiedLabel}
+        openLabel={openLabel}
         onMarkRead={
           isUnread(latest.key) ? () => onMarkRead(latest) : undefined
         }
@@ -532,6 +635,11 @@ export function ActivityThreadRow({
               unread={isUnread(entry.key)}
               updateLabel={updateLabel}
               onOpenInRedmine={() => onOpenInRedmine(entry)}
+              onCopyIssue={() => onCopyIssue(entry)}
+              copyStatus={copyStatusFor(entry.issueId)}
+              copyLabel={copyLabel}
+              copiedLabel={copiedLabel}
+              openLabel={openLabel}
               onMarkRead={
                 isUnread(entry.key) ? () => onMarkRead(entry) : undefined
               }
@@ -547,12 +655,20 @@ export function ActivityThreadRow({
 export function TaskRow({
   issue,
   onOpenInRedmine,
-  typeLabel,
+  onCopyIssue,
+  copyStatus,
+  copyLabel,
+  copiedLabel,
+  openLabel,
   statusTones,
 }: {
   issue: NormalizedIssue;
   onOpenInRedmine: () => void;
-  typeLabel: string;
+  onCopyIssue: () => void;
+  copyStatus: IssueCopyStatus;
+  copyLabel: string;
+  copiedLabel: string;
+  openLabel: string;
   statusTones: Record<number, StatusTone>;
 }) {
   const Icon = trackerIcon(issue.tracker.name);
@@ -581,14 +697,15 @@ export function TaskRow({
       >
         {issue.status.name}
       </Badge>
-      <button
-        type="button"
-        className="task-row-link"
-        onClick={onOpenInRedmine}
-        aria-label={`${typeLabel} #${issue.id}`}
-      >
-        <ExternalLink className="h-4 w-4" />
-      </button>
+      <NotificationActions
+        issueId={issue.id}
+        copyStatus={copyStatus}
+        copyLabel={copyLabel}
+        copiedLabel={copiedLabel}
+        openLabel={openLabel}
+        onCopy={onCopyIssue}
+        onOpen={onOpenInRedmine}
+      />
     </div>
   );
 }
@@ -662,15 +779,31 @@ export function PopupShell({
   promoTagline,
   promoDisclosure,
   promoCta,
+  toast,
 }: {
   children: ReactNode;
   promoTagline: string;
   promoDisclosure: string;
   promoCta: string;
+  toast?: { message: string; error?: boolean } | null;
 }) {
   return (
     <div className="popup-shell">
-      <div className="popup-body">{children}</div>
+      <div className="popup-body">
+        {children}
+        {toast && (
+          <div
+            className={cn(
+              "popup-toast",
+              toast.error && "popup-toast--error",
+            )}
+            role="status"
+            aria-live="polite"
+          >
+            {toast.message}
+          </div>
+        )}
+      </div>
       <PopupPromoFooter
         tagline={promoTagline}
         disclosure={promoDisclosure}

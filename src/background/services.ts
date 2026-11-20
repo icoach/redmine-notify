@@ -1,4 +1,5 @@
 import { buildIssueUrl, stripHtml, unreadKey } from '@/src/lib/utils';
+import { formatIssuePlainText } from '@/src/shared/domain/issue-text';
 import { parseWorkspaceUrl } from '@/src/lib/url-validation';
 import { RedmineApiClient, RedmineApiError } from '@/src/shared/api/redmine-client';
 import {
@@ -502,6 +503,28 @@ export async function openIssue(instanceId: string, issueId: number): Promise<vo
   const instance = await storage.getInstance(instanceId);
   if (!instance) return;
   await chrome.tabs.create({ url: buildIssueUrl(instance.url, issueId) });
+}
+
+export async function fetchIssueText(
+  instanceId: string,
+  issueId: number,
+): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  const instance = await storage.getInstance(instanceId);
+  if (!instance) return { ok: false, error: 'Instance not found' };
+
+  try {
+    const client = new RedmineApiClient({ url: instance.url, apiKey: instance.apiKey });
+    const detail = await client.fetchIssueDetail(issueId);
+    return {
+      ok: true,
+      text: formatIssuePlainText(detail, buildIssueUrl(instance.url, issueId)),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to fetch issue',
+    };
+  }
 }
 
 export function setupNotificationClickHandler(): void {

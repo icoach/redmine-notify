@@ -1,5 +1,6 @@
 import {
   bootstrapBackground,
+  fetchIssueText,
   markActivityRead,
   markAllRead,
   markRead,
@@ -142,6 +143,8 @@ export default defineBackground(() => {
     await openIssue(data.instanceId, data.issueId);
     return { ok: true };
   });
+
+  onMessage('FETCH_ISSUE_TEXT', async ({ data }) => fetchIssueText(data.instanceId, data.issueId));
 
   onMessage('TEST_DESKTOP_NOTIFICATION', async ({ data }) => {
     const result = await createDesktopNotification({

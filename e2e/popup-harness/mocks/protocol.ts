@@ -1,7 +1,11 @@
 import {
+  buildFixtureActivities,
   buildMockAppState,
   demoInstance,
 } from '../../fixtures/activity-threads';
+import { buildIssueUrl } from '@/src/lib/utils';
+import { formatIssuePlainText } from '@/src/shared/domain/issue-text';
+import type { IssueDetail } from '@/src/shared/domain/types';
 import type {
   AppState,
   GlobalSettings,
@@ -68,7 +72,41 @@ type MessageMap = {
   SAVE_UI: (data: UiPatch) => { ok: boolean };
   OPEN_OPTIONS: () => { ok: boolean };
   OPEN_ISSUE: (data: { instanceId: string; issueId: number }) => { ok: boolean };
+  FETCH_ISSUE_TEXT: (data: {
+    instanceId: string;
+    issueId: number;
+  }) => { ok: boolean; text?: string; error?: string };
 };
+
+function mockIssueText(issueId: number): string {
+  const entries = buildFixtureActivities().filter((entry) => entry.issueId === issueId);
+  const latest = entries[0];
+  const comments = entries.filter((entry) => entry.kind === 'comment');
+  const detail: IssueDetail = {
+    id: issueId,
+    subject: latest?.issueSubject ?? `Issue #${issueId}`,
+    description: '<p>Demo description for this issue.</p>',
+    project: { id: 1, name: demoInstance.name },
+    status: {
+      id: latest?.statusId ?? 1,
+      name: latest?.statusName ?? 'New',
+    },
+    priority: { id: 2, name: 'Normal' },
+    tracker: { id: 1, name: latest?.trackerName ?? 'Bug' },
+    author: { id: 1, name: 'Author' },
+    assignedTo: { id: 2, name: 'Assignee' },
+    createdOn: latest?.createdOn ?? new Date().toISOString(),
+    updatedOn: latest?.createdOn ?? new Date().toISOString(),
+    journals: comments.map((entry) => ({
+      id: entry.journalId ?? 0,
+      user: { id: 1, name: entry.userName },
+      createdOn: entry.createdOn,
+      notes: entry.message,
+      details: [],
+    })),
+  };
+  return formatIssuePlainText(detail, buildIssueUrl(demoInstance.url, issueId));
+}
 
 export async function sendMessage<T extends keyof MessageMap>(
   type: T,
@@ -111,6 +149,13 @@ export async function sendMessage<T extends keyof MessageMap>(
         `${instance.url}/issues/${payload.issueId}`,
       );
       return { ok: true } as ReturnType<MessageMap[T]>;
+    }
+    case 'FETCH_ISSUE_TEXT': {
+      const payload = data as { instanceId: string; issueId: number };
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const text = mockIssueText(payload.issueId);
+      console.info(`[popup-harness] FETCH_ISSUE_TEXT #${payload.issueId}`);
+      return { ok: true, text } as ReturnType<MessageMap[T]>;
     }
     default:
       throw new Error(`Unhandled harness message: ${String(type)}`);

@@ -44,6 +44,11 @@ export interface ProtocolMap {
   };
   OPEN_OPTIONS: () => { ok: boolean };
   OPEN_ISSUE: (data: { instanceId: string; issueId: number }) => { ok: boolean };
+  FETCH_ISSUE_TEXT: (data: { instanceId: string; issueId: number }) => {
+    ok: boolean;
+    text?: string;
+    error?: string;
+  };
   TEST_DESKTOP_NOTIFICATION: (data: { title: string; message: string }) => {
     ok: boolean;
     notificationId?: string;

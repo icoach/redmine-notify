@@ -9,6 +9,7 @@ import {
   RoleFilterBar,
   TaskListHeader,
   TaskRow,
+  type IssueCopyStatus,
 } from "@/src/components/layout/notification-list";
 import { Button } from "@/src/components/ui/button";
 import { Skeleton } from "@/src/components/ui/card";
@@ -38,6 +39,7 @@ import {
 } from "@/src/lib/utils";
 
 const TASK_SORT_ORDER = "created" as const;
+const COPY_FEEDBACK_MS = 2000;
 
 export function PopupApp() {
   const { t } = useTranslation();
@@ -58,6 +60,15 @@ export function PopupApp() {
   const activityFingerprintRef = useRef("");
   const taskOrderRef = useRef<number[]>([]);
   const taskFingerprintRef = useRef("");
+  const copyTimerRef = useRef<number>(0);
+  const [copyState, setCopyState] = useState<{
+    issueId: number;
+    status: Exclude<IssueCopyStatus, "idle">;
+  } | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    error?: boolean;
+  } | null>(null);
 
   const loadState = async () => {
     const [next, settings] = await Promise.all([
@@ -220,6 +231,10 @@ export function PopupApp() {
     setExpanded(false);
   }, [activeInstance?.id, groupByIssue, compactLimit, activeTab]);
 
+  useEffect(() => {
+    return () => window.clearTimeout(copyTimerRef.current);
+  }, []);
+
   const threads = useMemo(
     () => groupActivities(activities, groupByIssue),
     [activities, groupByIssue],
@@ -282,9 +297,14 @@ export function PopupApp() {
     await loadState();
   };
 
-  const handleMarkActivityRead = async (entry: ActivityEntry) => {
-    await sendMessage("MARK_ACTIVITY_READ", { key: entry.key });
+  const markActivityReadIfUnread = async (activityKey?: string) => {
+    if (!activityKey || readSet.has(activityKey)) return;
+    await sendMessage("MARK_ACTIVITY_READ", { key: activityKey });
     await loadState();
+  };
+
+  const handleMarkActivityRead = async (entry: ActivityEntry) => {
+    await markActivityReadIfUnread(entry.key);
   };
 
   const handleMarkAllRead = async () => {
@@ -297,11 +317,8 @@ export function PopupApp() {
     issueId: number,
     activityKey?: string,
   ) => {
+    await markActivityReadIfUnread(activityKey);
     await sendMessage("OPEN_ISSUE", { instanceId, issueId });
-    if (activityKey && !readSet.has(activityKey)) {
-      await sendMessage("MARK_ACTIVITY_READ", { key: activityKey });
-      await loadState();
-    }
   };
 
   const openTaskInRedmine = async (issue: NormalizedIssue) => {
@@ -310,6 +327,40 @@ export function PopupApp() {
       instanceId: activeInstance.id,
       issueId: issue.id,
     });
+  };
+
+  const copyStatusFor = (issueId: number): IssueCopyStatus => {
+    if (copyState?.issueId !== issueId) return "idle";
+    return copyState.status;
+  };
+
+  const handleCopyIssue = async (
+    instanceId: string,
+    issueId: number,
+    activityKey?: string,
+  ) => {
+    window.clearTimeout(copyTimerRef.current);
+    setCopyState({ issueId, status: "loading" });
+    void markActivityReadIfUnread(activityKey);
+    try {
+      const result = await sendMessage("FETCH_ISSUE_TEXT", {
+        instanceId,
+        issueId,
+      });
+      if (!result.ok || !result.text) {
+        throw new Error(result.error ?? "Failed to copy");
+      }
+      await navigator.clipboard.writeText(result.text);
+      setCopyState({ issueId, status: "copied" });
+      setToast({ message: `${t("app.copied")} #${issueId}` });
+    } catch {
+      setCopyState({ issueId, status: "error" });
+      setToast({ message: t("app.copyFailed"), error: true });
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyState(null);
+      setToast(null);
+    }, COPY_FEEDBACK_MS);
   };
 
   const roleLabels = useMemo(
@@ -328,6 +379,7 @@ export function PopupApp() {
         promoTagline={t("app.promoTagline")}
         promoDisclosure={t("app.promoDisclosure")}
         promoCta={t("app.promoCta")}
+        toast={toast}
       >
         <NotificationsHeader
           workspaceName="…"
@@ -358,6 +410,7 @@ export function PopupApp() {
         promoTagline={t("app.promoTagline")}
         promoDisclosure={t("app.promoDisclosure")}
         promoCta={t("app.promoCta")}
+        toast={toast}
       >
         <NotificationsHeader
           workspaceName="—"
@@ -386,6 +439,7 @@ export function PopupApp() {
       promoTagline={t("app.promoTagline")}
       promoDisclosure={t("app.promoDisclosure")}
       promoCta={t("app.promoCta")}
+      toast={toast}
     >
       <NotificationsHeader
         workspaceName={activeInstance?.name ?? "—"}
@@ -442,6 +496,17 @@ export function PopupApp() {
                   onOpenInRedmine={(entry) =>
                     void openInRedmine(entry.instanceId, entry.issueId, entry.key)
                   }
+                  onCopyIssue={(entry) =>
+                    void handleCopyIssue(
+                      entry.instanceId,
+                      entry.issueId,
+                      entry.key,
+                    )
+                  }
+                  copyStatusFor={copyStatusFor}
+                  copyLabel={t("app.copyIssue")}
+                  copiedLabel={t("app.copied")}
+                  openLabel={t("app.openInRedmine")}
                   onMarkRead={(entry) => void handleMarkActivityRead(entry)}
                   statusTones={statusTones}
                 />
@@ -474,8 +539,15 @@ export function PopupApp() {
                 <TaskRow
                   key={issue.id}
                   issue={issue}
-                  typeLabel={t("app.openInRedmine")}
                   onOpenInRedmine={() => void openTaskInRedmine(issue)}
+                  onCopyIssue={() => {
+                    if (!activeInstance) return;
+                    void handleCopyIssue(activeInstance.id, issue.id);
+                  }}
+                  copyStatus={copyStatusFor(issue.id)}
+                  copyLabel={t("app.copyIssue")}
+                  copiedLabel={t("app.copied")}
+                  openLabel={t("app.openInRedmine")}
                   statusTones={statusTones}
                 />
               ))
